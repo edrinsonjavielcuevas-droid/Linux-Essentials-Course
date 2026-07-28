@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Introducción a Linux - Conceptos Base</title>
+    <style>
+        /* Diseño Monocromático y Minimalista */
+        :root {
+            --bg-main: #050505;
+            --bg-card: #0f0f0f;
+            --bg-code: #1a1a1a;
+            --primary: #ffffff;
+            --text-main: #e5e5e5;
+            --text-muted: #888888;
+            --border-color: #262626;
+            --success: #cccccc;
+            --error: #555555;
+            --sidebar-width: 280px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            -webkit-font-smoothing: antialiased;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.7;
+            overflow-x: hidden;
+            font-size: 16px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar {
+            position: fixed; top: 0; left: 0; height: 2px;
+            background: var(--primary); width: 0%; z-index: 1000;
+            transition: width 0.1s ease-out;
+        }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-main);
+            border-right: 1px solid var(--border-color);
+            position: fixed; height: 100vh; overflow-y: auto;
+            padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50;
+        }
+
+        .sidebar h2 {
+            font-size: 1rem; color: var(--primary); margin-bottom: 2rem;
+            text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+        }
+
+        .sidebar ul { list-style: none; }
+        .sidebar li a {
+            display: block; padding: 0.75rem 0;
+            color: var(--text-muted); text-decoration: none;
+            transition: all 0.2s ease; margin-bottom: 0.5rem; font-size: 0.95rem;
+            border-bottom: 1px solid transparent;
+        }
+        .sidebar li a:hover, .sidebar li a.active {
+            color: var(--primary); border-bottom: 1px solid var(--primary);
+        }
+
+        /* Contenido Principal */
+        .main-content {
+            margin-left: var(--sidebar-width); padding: 4rem 5rem 6rem 5rem;
+            width: calc(100% - var(--sidebar-width)); max-width: 1000px;
+        }
+
+        .hero { padding: 2rem 0 4rem 0; animation: fadeInDown 0.8s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem;}
+        .hero h1 {
+            font-size: 3rem; font-weight: 700; line-height: 1.1; margin-bottom: 1.5rem; color: var(--primary); letter-spacing: -0.02em;
+        }
+        .hero p { font-size: 1.2rem; color: var(--text-muted); max-width: 700px; font-weight: 300;}
+
+        /* Tarjetas (Estilo Documentación) */
+        .card {
+            background-color: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 4px; padding: 3rem; margin-bottom: 3rem;
+            opacity: 0; transform: translateY(15px); transition: all 0.5s ease;
+        }
+        .card.visible { opacity: 1; transform: translateY(0); }
+
+        .card h2 {
+            font-size: 1.8rem; color: var(--primary); margin-bottom: 1.5rem;
+            font-weight: 600; letter-spacing: -0.01em;
+        }
+        .card h3 { font-size: 1.2rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 500;}
+        
+        .card p { margin-bottom: 1.2rem; color: var(--text-muted); }
+        
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.75rem; }
+        .card ul li strong { color: var(--text-main); font-weight: 500;}
+
+        /* Resaltados */
+        .highlight-box {
+            border-left: 2px solid var(--primary);
+            padding: 1.5rem; background-color: var(--bg-code);
+            margin: 1.5rem 0; font-style: italic; color: var(--text-main);
+        }
+
+        /* Ejercicios (Quiz) */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question {
+            background-color: var(--bg-main); border: 1px solid var(--border-color);
+            padding: 2rem; border-radius: 4px; margin-bottom: 2rem;
+        }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--primary); font-weight: 500;}
+        .quiz-options { display: flex; flex-direction: column; gap: 0.75rem; }
+        .quiz-option {
+            background-color: var(--bg-card); border: 1px solid var(--border-color);
+            padding: 1rem 1.5rem; border-radius: 4px; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; color: var(--text-muted);
+        }
+        .quiz-option:hover { border-color: var(--text-muted); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback {
+            margin-top: 1.5rem; padding: 1rem; border-radius: 4px;
+            display: none; font-weight: 500; font-size: 0.95rem;
+        }
+        .feedback-correct { border: 1px solid var(--text-main); color: var(--text-main); display: block;}
+        .feedback-error { border: 1px solid var(--text-muted); color: var(--text-muted); display: block;}
+
+        .btn-check {
+            background-color: var(--primary); color: var(--bg-main);
+            border: none; padding: 0.75rem 1.5rem; border-radius: 2px;
+            cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s;
+        }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Menu Móvil */
+        .menu-toggle {
+            display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100;
+            background: var(--bg-main); border: 1px solid var(--border-color); color: var(--primary);
+            padding: 0.5rem; cursor: pointer;
+        }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem 3rem 2rem; }
+            .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Linux Fundamentals</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">00. Introducción</a></li>
+                <li><a href="#que-es">01. ¿Qué es Linux?</a></li>
+                <li><a href="#filosofia">02. Filosofía "Free"</a></li>
+                <li><a href="#ventajas">03. Estabilidad y Seguridad</a></li>
+                <li><a href="#adaptabilidad">04. Adaptabilidad</a></li>
+                <li><a href="#distribuciones">05. Distribuciones (Debian)</a></li>
+                <li><a href="#ejercicios">06. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Teoría e Introducción a Linux</h1>
+            <p>Documentación generada a partir de los fundamentos de la primera clase teórica. Comprender el núcleo, la filosofía open-source y la arquitectura base del sistema.</p>
+        </section>
+
+        <!-- Qué es Linux -->
+        <section class="card animate-on-scroll" id="que-es">
+            <h2>01. ¿Qué es Linux?</h2>
+            <p>Linux es el término empleado para describir a una familia de sistemas operativos tipo Unix, la mayoría de distribución gratuita, que proporcionan todo lo necesario para hacer funcionar hardware informático.</p>
+            <ul>
+                <li><strong>Multiusuario:</strong> Varios usuarios pueden acceder y utilizar los recursos del sistema simultáneamente.</li>
+                <li><strong>Multitarea:</strong> Capacidad de ejecutar múltiples procesos y servicios al mismo tiempo sin degradación de la estabilidad.</li>
+                <li><strong>Multiplataforma:</strong> Funciona en arquitecturas diversas, desde servidores y PCs hasta dispositivos embebidos.</li>
+            </ul>
+            <p>Se destaca por su modularidad: permite instalaciones extremadamente ligeras (solo terminal/consola) a las que se les pueden añadir interfaces gráficas y servicios bajo demanda.</p>
+        </section>
+
+        <!-- Filosofía Free -->
+        <section class="card animate-on-scroll" id="filosofia">
+            <h2>02. La Filosofía "Free" (Libre vs. Gratis)</h2>
+            <p>En el ecosistema Linux, el término en inglés <em>Free</em> se traduce más precisamente como <strong>Libertad</strong> (Libre), en lugar de estar estrictamente ligado al costo monetario (Gratis).</p>
+            
+            <div class="highlight-box">
+                "El software libre respeta la libertad de los usuarios y la comunidad. A grandes rasgos, significa que los usuarios tienen la libertad de ejecutar, copiar, distribuir, estudiar, modificar y mejorar el software."
+            </div>
+            
+            <p><strong>Costos ocultos en el entorno empresarial:</strong></p>
+            <p>Aunque no se paguen licencias por el software base, las implementaciones corporativas conllevan inversiones en:</p>
+            <ul>
+                <li><strong>Capacitación:</strong> Formación del personal técnico mediante tiempo autodidacta o certificaciones oficiales.</li>
+                <li><strong>Soporte Externo:</strong> Al ser código abierto, no hay una única corporación responsable. Las empresas suelen contratar a terceros para consultoría, mantenimiento y resolución de incidentes críticos.</li>
+            </ul>
+        </section>
+
+        <!-- Estabilidad y Seguridad -->
+        <section class="card animate-on-scroll" id="ventajas">
+            <h2>03. Estabilidad y Seguridad Estructural</h2>
+            
+            <h3>Estabilidad Extrema</h3>
+            <p>Linux es el estándar de oro en la industria de servidores debido a su altísima tolerancia a fallos. Un servidor Linux bien configurado, donde no se alteren configuraciones núcleo constantemente, puede operar durante años ininterrumpidos sin necesidad de ser reiniciado.</p>
+
+            <h3>Seguridad Inédita (El poder del Código Abierto)</h3>
+            <p>Al ser <em>Open Source</em>, el código de Linux es auditable públicamente. Miles de programadores y especialistas en ciberseguridad a nivel mundial revisan constantemente su estructura.</p>
+            <ul>
+                <li><strong>Respuesta rápida a vulnerabilidades:</strong> Cualquier brecha de seguridad descubierta es parchada y distribuida a la comunidad en tiempos récord.</li>
+                <li><strong>Inmunidad relativa a malware:</strong> Por su robusto sistema de gestión de permisos, la ejecución de software malicioso se ve estrictamente limitada. <strong>No requiere la instalación de software antivirus</strong> convencional, ahorrando recursos y consumo de CPU.</li>
+            </ul>
+        </section>
+
+        <!-- Adaptabilidad -->
+        <section class="card animate-on-scroll" id="adaptabilidad">
+            <h2>04. Adaptabilidad Tecnológica</h2>
+            <p>El Kernel de Linux puede ser adaptado para operar en una variedad asombrosa de ecosistemas informáticos:</p>
+            <ul>
+                <li><strong>Servidores Core:</strong> Infraestructura web, bases de datos y servicios en la nube.</li>
+                <li><strong>Escritorio (Desktop):</strong> Entornos de trabajo para usuarios finales y desarrolladores.</li>
+                <li><strong>Dispositivos Móviles:</strong> Arquitecturas base para smartphones (ej. núcleo de Android).</li>
+                <li><strong>Firewalls y Redes:</strong> Enrutadores empresariales y sistemas de prevención de intrusos.</li>
+                <li><strong>Telefonía IP (VoIP):</strong> Transformación de hardware genérico en Centrales Telefónicas PBX mediante software líder como <strong>Asterisk</strong>.</li>
+            </ul>
+        </section>
+
+        <!-- Distribuciones y Debian -->
+        <section class="card animate-on-scroll" id="distribuciones">
+            <h2>05. Distribuciones (Distros) y Debian</h2>
+            <p>Una distribución de Linux (o "Distro") es un paquete de software que envuelve al núcleo (Kernel) de Linux junto con herramientas, bibliotecas y aplicaciones específicas para satisfacer las necesidades de un nicho de usuarios en particular.</p>
+            
+            <div class="highlight-box">
+                <strong>Distribución elegida para el estudio: DEBIAN</strong><br><br>
+                Debian es mantenida por una comunidad global de voluntarios. Es reconocida por su riguroso sistema de empaquetado, su filosofía estricta de software libre y por ser una de las distribuciones más <strong>estables y estandarizadas</strong> disponibles. Sirve como base ("madre") para incontables distros secundarias, incluyendo Ubuntu y Kali Linux.
+            </div>
+        </section>
+
+        <!-- Ejercicios interactivos -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Verificación de Conocimientos</h2>
+            <p>Valida tu comprensión teórica antes de avanzar a las etapas prácticas.</p>
+            
+            <div id="quiz-container">
+                <!-- Se genera vía JS -->
+            </div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Interfaz y Scroll
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active');
+                }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) {
+                    element.classList.add('visible');
+                }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Sistema de Quiz
+        const quizData = [
+            { 
+                q: "1. Cuando se afirma que Linux es 'Free', ¿a qué se refiere principalmente en su filosofía base?", 
+                opts: ["A que no hay que pagar por hardware.", "A la libertad para ejecutar, modificar y distribuir el software.", "A que siempre incluye manuales gratuitos.", "A que las corporaciones no lo utilizan."], 
+                ans: 1, 
+                exp: "En el ecosistema open source, 'Free' alude a la libertad de manipulación y uso (Free as in Freedom), no necesariamente a la gratuidad comercial total." 
+            },
+            { 
+                q: "2. ¿Cuál es el software libre mencionado que permite transformar una PC en una central telefónica (PBX)?", 
+                opts: ["Apache", "Asterisk", "Debian", "OpenPBX"], 
+                ans: 1, 
+                exp: "Asterisk es el software de telefonía IP más famoso para implementar centrales de voz sobre IP en entornos Linux." 
+            },
+            { 
+                q: "3. En términos de seguridad, ¿por qué Linux suele prescindir de la instalación de un Antivirus tradicional?", 
+                opts: ["Porque nadie ataca sistemas Linux.", "Porque su diseño de permisos es muy restrictivo y casi no existen virus diseñados para él.", "Porque el Kernel borra archivos sospechosos automáticamente.", "Porque es imposible conectar Linux a Internet."], 
+                ans: 1, 
+                exp: "La arquitectura de permisos robusta y la baja incidencia de malware dirigido a escritorio Linux hacen que un antivirus tradicional no sea una necesidad primaria." 
+            },
+            { 
+                q: "4. ¿Qué es una 'Distribución' o Distro de Linux?", 
+                opts: ["El Kernel puro sin ninguna modificación.", "Un tipo de licencia de software.", "Un paquete que integra el núcleo con herramientas y aplicaciones específicas.", "El hardware diseñado para ejecutar Linux."], 
+                ans: 2, 
+                exp: "Una distro empaqueta el núcleo de Linux junto con entornos gráficos, repositorios y aplicaciones para facilitar su uso a distintos perfiles de usuario." 
+            },
+            { 
+                q: "5. ¿Cuál es el costo oculto más común al implementar Linux a nivel corporativo?", 
+                opts: ["Pago de licencias mensuales al creador.", "Compra de antivirus de nivel enterprise.", "Inversión en capacitación del personal y soporte técnico especializado.", "Actualización obligatoria de hardware cada año."], 
+                ans: 2, 
+                exp: "Aunque el software no requiere licencia de pago, la formación del talento humano y la contratación de soporte experto representan la inversión principal." 
+            }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = groupName;
+                input.value = optIndex;
+                
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check';
+            checkBtn.innerText = 'Verificar';
+            
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                
+                const isCorrect = parseInt(selected.value) === q.ans;
+                
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect 
+                    ? `Correcto: ${q.exp}`
+                    : `Incorrecto. ${q.exp}`;
+            };
+
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

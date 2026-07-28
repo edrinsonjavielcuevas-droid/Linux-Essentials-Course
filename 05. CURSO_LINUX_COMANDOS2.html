@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux II - Navegación, Rutas y Manuales</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Memorización */
+        .memo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .memo-card { background-color: var(--bg-code); padding: 1.5rem; border-radius: 6px; border-top: 3px solid var(--primary); text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+        .memo-card h3 { color: var(--text-main); margin-bottom: 0.5rem; margin-top: 0; font-weight: 600;}
+        .memo-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#pwd-cd">1. Ubicación y cd</a></li>
+                <li><a href="#rutas">2. Rutas Absolutas vs Relativas</a></li>
+                <li><a href="#man">3. Manuales con man</a></li>
+                <li><a href="#ls-flags">4. Modificadores de ls</a></li>
+                <li><a href="#memorizacion">5. Reglas de Memoria</a></li>
+                <li><a href="#terminal">6. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">7. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos II: <span>Navegación, Rutas y Manuales</span></h1>
+            <p>Domina los desplazamientos dentro de la jerarquía de Linux, comprende la diferencia técnica entre rutas absolutas y relativas, consulta la documentación del sistema con <code>man</code> y exprime las banderas de <code>ls</code>.</p>
+        </section>
+
+        <!-- SECCIÓN 1 -->
+        <section class="card animate-on-scroll" id="pwd-cd">
+            <h2>01. Ubicación y Comando `cd`</h2>
+            <p>Saber exactamente en qué directorio estás parado y cómo moverte rápidamente es el primer paso para cualquier administración por CLI.</p>
+
+            <h3>¿Dónde estoy? (`pwd`)</h3>
+            <p>El comando <code>pwd</code> (<em>Print Working Directory</em>) imprime la ruta completa del directorio de trabajo actual.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">pwd</span><br>
+<span class="code-comment"># Salida típica: /home/usuario</span></code>
+            </div>
+
+            <h3>Comando `cd` (Change Directory)</h3>
+            <p>Permite cambiar el directorio de trabajo activo.</p>
+            <ul>
+                <li><code><span class="code-cmd">cd</span></code> (sin argumentos) : Te lleva directamente a tu directorio personal (Home), sin importar en qué profundidad del sistema estés.</li>
+                <li><code><span class="code-cmd">cd</span> ..</code> : Sube exactamente un nivel en la jerarquía (hacia la carpeta contenedora).</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 2 -->
+        <section class="card animate-on-scroll" id="rutas">
+            <h2>02. Rutas Absolutas vs Rutas Relativas</h2>
+            <p>A la hora de indicarle a un comando hacia qué directorio o archivo debe dirigirse, existen dos formas de escribir la ruta:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Criterio</th>
+                            <th>Ruta Absoluta</th>
+                            <th>Ruta Relativa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Punto de Inicio</strong></td>
+                            <td>Siempre inicia desde la raíz <code>/</code>.</td>
+                            <td>Inicia desde el directorio donde estás parado (<code>pwd</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Primer Carácter</strong></td>
+                            <td>Empieza obligatoriamente con <code>/</code> (ej. <code>/tmp</code>).</td>
+                            <td>Empieza directamente con el nombre de la carpeta (ej. <code>Documentos</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Garantía de Destino</strong></td>
+                            <td>Funciona exactamente igual <strong>sin importar dónde estés</strong>.</td>
+                            <td>Depende completamente de tu ubicación actual. Si cambias de carpeta, la ruta ya no funciona.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ejemplo de uso</strong></td>
+                            <td><code>cd /var/log/nginx</code></td>
+                            <td><code>cd Descargas</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="highlight-box">
+                <strong>💡 Regla Práctica:</strong> Usa rutas relativas si vas a moverte a una carpeta hermana o hija inmediata. Usa rutas absolutas cuando vayas a saltar a un directorio distante del sistema (como <code>/tmp</code> o <code>/etc</code>).
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3 -->
+        <section class="card animate-on-scroll" id="man">
+            <h2>03. Manual del Sistema (`man`)</h2>
+            <p>Es imposible memorizar todas las banderas de todos los comandos de Linux. Para eso existe la documentación integrada oficial a través del comando <code>man</code> (<em>Manual</em>).</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Consultar el manual de un comando específico</span><br>
+<span class="code-cmd">man</span> ls<br>
+<span class="code-cmd">man</span> pwd</code>
+            </div>
+
+            <h3>Navegación dentro del Manual</h3>
+            <p>El manual abre un visor interactivo. Utiliza los siguientes controles:</p>
+            <ul>
+                <li><strong>Flechas Arriba / Abajo:</strong> Desplazamiento línea por línea.</li>
+                <li><strong>f / b:</strong> Avanzar (forward) o retroceder (backward) una página completa.</li>
+                <li><strong>/texto :</strong> Buscar la palabra "texto" en el documento (Presiona <code>n</code> para ir al siguiente resultado).</li>
+                <li><strong>q :</strong> Salir (Quit) del manual y volver a la terminal.</li>
+            </ul>
+
+            <h3>Opciones Cortas vs Opciones Largas</h3>
+            <p>En los manuales verás que la mayoría de los comandos aceptan banderas equivalentes:</p>
+            <ul>
+                <li><strong>Opción Corta:</strong> Se escribe con un solo guión y una letra (ej. <code>-h</code>). Se pueden combinar: <code>ls -la</code>.</li>
+                <li><strong>Opción Larga:</strong> Se escribe con dos guiones y una palabra completa (ej. <code>--human-readable</code>).</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4 -->
+        <section class="card animate-on-scroll" id="ls-flags">
+            <h2>04. Modificadores del Comando `ls`</h2>
+            <p>El comando <code>ls</code> se vuelve infinitamente más potente cuando combinamos sus modificadores o banderas:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Comando / Combinación</th>
+                            <th>¿Qué muestra / Cómo lo ordena?</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>ls -l</code></td>
+                            <td>Formato detallado (Long): muestra permisos, usuario, grupo, tamaño en bytes, fecha y nombre.</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -a</code></td>
+                            <td>Muestra <strong>todos</strong> los archivos, incluyendo los ocultos (aquellos cuyo nombre empieza por punto <code>.</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -la</code> o <code>ls -al</code></td>
+                            <td>Combina el listado detallado con la visualización de archivos ocultos.</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -lh</code></td>
+                            <td>Muestra los tamaños de los archivos en formato legible para humanos (KB, MB, GB en vez de bytes numéricos).</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -lS</code></td>
+                            <td>Ordena los archivos por <strong>tamaño</strong> (Size), de mayor a menor.</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -lt</code></td>
+                            <td>Ordena los archivos por <strong>fecha de modificación</strong> (Time), el más reciente primero.</td>
+                        </tr>
+                        <tr>
+                            <td><code>ls -ltr</code></td>
+                            <td>Invierte (Reverse) el orden temporal: muestra los archivos más antiguos al final y los más recientes abajo.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 5 -->
+        <section class="card animate-on-scroll" id="memorizacion">
+            <h2>05. Reglas de Memorización</h2>
+            
+            <div class="memo-grid">
+                <div class="memo-card">
+                    <div class="memo-icon">📍</div>
+                    <h3>pwd</h3>
+                    <p><strong>P</strong>rint <strong>W</strong>orking <strong>D</strong>irectory. "¿En qué lugar del mapa me encuentro?"</p>
+                </div>
+                
+                <div class="memo-card">
+                    <div class="memo-icon">📚</div>
+                    <h3>man</h3>
+                    <p><strong>Man</strong>ual. Tu salvavidas cuando no recuerdas las opciones de un comando.</p>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-icon">👁️</div>
+                    <h3>ls -a</h3>
+                    <p><strong>A</strong>ll. Muestra absolutamente todo, incluyendo los archivos invisibles (<code>.oculto</code>).</p>
+                </div>
+
+                <div class="memo-card">
+                    <div class="memo-icon">👤</div>
+                    <h3>ls -h</h3>
+                    <p><strong>H</strong>uman Readable. Traduce bytes feos a MB o GB fáciles de leer.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>06. Terminal Simulada</h2>
+            <p>Prueba el comportamiento de las rutas y las combinaciones del comando <code>ls</code>.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Navegación Linux iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('pwd')">pwd</button>
+                    <button class="btn-term" onclick="runSimCommand('cd_tmp')">cd /tmp (Absoluta)</button>
+                    <button class="btn-term" onclick="runSimCommand('cd_home')">cd (Regresar Home)</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_la')">ls -la</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_lh')">ls -lh</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_ltr')">ls -ltr</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="border-color:var(--border-color); color:var(--text-muted)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>07. Evaluación de Conceptos</h2>
+            
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <!-- Scripts -->
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Terminal Simulada
+        let currentDir = "/home/usuario";
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">${currentDir === '/home/usuario' ? '~' : currentDir}</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerText = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmdType) {
+            switch(cmdType) {
+                case 'pwd':
+                    appendTerm("pwd", currentDir);
+                    break;
+                case 'cd_tmp':
+                    currentDir = "/tmp";
+                    appendTerm("cd /tmp", "");
+                    break;
+                case 'cd_home':
+                    currentDir = "/home/usuario";
+                    appendTerm("cd", "");
+                    break;
+                case 'ls_la':
+                    appendTerm("ls -la", "total 32\ndrwxr-xr-x 4 usuario usuario 4096 Jul 27 10:00 .\ndrwxr-xr-x 3 root    root    4096 Jul 27 09:00 ..\n-rw------- 1 usuario usuario  512 Jul 27 12:15 .bash_history\n-rw-r--r-- 1 usuario usuario  220 Jul 27 09:00 .bashrc\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 10:00 Descargas\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 11:30 Documentos");
+                    break;
+                case 'ls_lh':
+                    appendTerm("ls -lh", "total 12K\ndrwxr-xr-x 2 usuario usuario 4.0K Jul 27 10:00 Descargas\ndrwxr-xr-x 2 usuario usuario 4.0K Jul 27 11:30 Documentos\ndrwxr-xr-x 2 usuario usuario 4.0K Jul 27 09:15 Escritorio");
+                    break;
+                case 'ls_ltr':
+                    appendTerm("ls -ltr", "drwxr-xr-x 2 usuario usuario 4096 Jul 27 09:15 Escritorio\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 10:00 Descargas\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 11:30 Documentos");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Cuestionario de 10 Preguntas
+        const quizData = [
+            { q: "1. ¿Qué comando imprime en pantalla la ruta absoluta del directorio donde estás posicionado actualmente?", opts: ["whereami", "pwd", "cd", "dir"], ans: 1, exp: "pwd significa 'Print Working Directory'." },
+            { q: "2. Si estás en la carpeta '/var/log/nginx' y ejecutas el comando 'cd' sin ningún argumento, ¿a dónde serás redirigido?", opts: ["A la raíz /", "Al directorio /var", "A tu directorio Home privado (/home/usuario)", "Se genera un error por falta de parámetros"], ans: 2, exp: "El comando 'cd' a secas siempre te regresa al Home del usuario activo." },
+            { q: "3. ¿Cuál de las siguientes es una 'Ruta Absoluta' válida?", opts: ["Documentos/proyectos", "../Descargas", "/var/www/html", "config.txt"], ans: 2, exp: "Las rutas absolutas siempre comienzan desde la raíz del sistema ('/')." },
+            { q: "4. ¿Qué tecla se presiona para cerrar y salir de la vista de ayuda del comando 'man'?", opts: ["Esc", "Ctrl + C", "q", "exit"], ans: 2, exp: "La tecla 'q' (Quit) finaliza la lectura del manual y devuelve el control a la terminal." },
+            { q: "5. ¿Cómo identifica Linux a un archivo o carpeta oculto?", opts: ["Tienen la extensión .sys", "Pertenecen exclusivamente al usuario Root", "Su nombre comienza por un punto (ej. .bashrc)", "Están guardados en la carpeta /dev"], ans: 2, exp: "En Linux, cualquier elemento que inicie con un punto '.' se considera oculto para comandos convencionales." },
+            { q: "6. Para ver los archivos ocultos de un directorio junto con los normales, usas la bandera:", opts: ["ls -h", "ls -a", "ls -v", "ls -o"], ans: 1, exp: "-a significa 'All' (Todos los archivos, incluyendo los ocultos)." },
+            { q: "7. ¿Qué hace la combinación 'ls -lh'?", opts: ["Elimina carpetas ocultas.", "Muestra el detalle de archivos expresando sus tamaños en formatos comprensibles como KB o MB.", "Muestra la ayuda extendida de ls.", "Muestra los archivos ordenados de forma horizontal."], ans: 1, exp: "-l activa el formato largo y -h formatea los tamaños a unidades de lectura humana (Human readable)." },
+            { q: "8. ¿Qué comando ordena los archivos de un directorio por fecha de modificación, mostrando los más recientes al final?", opts: ["ls -ltr", "ls -la", "ls -S", "ls -1"], ans: 0, exp: "-t ordena por tiempo (Time) y -r invierte el orden (Reverse), dejando lo más reciente al final cerca del prompt." },
+            { q: "9. Estando dentro de la documentación de 'man', ¿cómo buscas una palabra hacia adelante?", opts: ["Ctrl + F seguido de la palabra", "Escribiendo / seguido de la palabra", "Con la tecla Buscar", "No se puede buscar texto dentro de man"], ans: 1, exp: "Presionar la barra '/' permite introducir el término de búsqueda deseado dentro del manual." },
+            { q: "10. ¿Cuál es la diferencia de sintaxis entre las banderas cortas y las banderas largas de un comando?", opts: ["Las cortas se usan en Windows y las largas en Linux.", "Las cortas llevan un solo guión (-h) y las largas llevan dos guiones (--human-readable).", "Las cortas requieren ser usuario Root.", "Las largas solo funcionan en el comando ls."], ans: 1, exp: "Las opciones cortas usan un guión único (-flag) y las extendidas dos guiones (--flag-larga)." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Verificar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) { alert("Selecciona una opción primero."); return; }
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `✅ ¡Correcto! ${q.exp}` : `❌ Incorrecto. La respuesta era la opción ${q.ans + 1}. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

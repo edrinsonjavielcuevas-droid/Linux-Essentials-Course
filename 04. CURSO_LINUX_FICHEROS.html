@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editores, Usuarios y Sistema de Ficheros en Linux</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Memorización */
+        .memo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .memo-card { background-color: var(--bg-code); padding: 1.5rem; border-radius: 6px; border-top: 3px solid var(--primary); text-align: center; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+        .memo-card h3 { color: var(--text-main); margin-bottom: 0.5rem; margin-top: 0; font-weight: 600;}
+        .memo-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#editores">1. Editores y Scripts</a></li>
+                <li><a href="#usuarios">2. Tipos de Usuarios</a></li>
+                <li><a href="#ficheros">3. Ficheros: Win vs Linux</a></li>
+                <li><a href="#directorios">4. Directorios Clave (FHS)</a></li>
+                <li><a href="#memorizacion">5. Reglas de Memoria</a></li>
+                <li><a href="#terminal">6. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">7. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Conceptos Core: <span>Ficheros, Usuarios y Editores</span></h1>
+            <p>Comprende la estructura del árbol de directorios de Linux, el sistema de permisos basado en el tipo de usuario y cómo crear rutinas automatizadas mediante scripts de texto.</p>
+        </section>
+
+        <!-- SECCIÓN 1 -->
+        <section class="card animate-on-scroll" id="editores">
+            <h2>01. Editores de Texto y Scripts</h2>
+            <p>Los editores de texto son herramientas fundamentales para un administrador. Permiten crear y modificar archivos compuestos únicamente por texto sin formato.</p>
+
+            <h3>¿Qué es un Script?</h3>
+            <p>Un script es un fichero de texto que contiene una secuencia de comandos de Linux/Unix diseñados para ser ejecutados por la Shell. Permiten automatizar tareas repetitivas. La primera línea del script le indica al sistema operativo qué intérprete (shell) debe utilizar para ejecutarlo.</p>
+
+            <h3>Editores Populares en Linux</h3>
+            <ul>
+                <li><strong>Consola (CLI):</strong> Vim, Nano.</li>
+                <li><strong>Gráficos (GUI):</strong> Gedit, Geany, Kate.</li>
+                <li><strong>Avanzados / IDEs:</strong> Emacs, Sublime Text, Atom.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 2 -->
+        <section class="card animate-on-scroll" id="usuarios">
+            <h2>02. Tipos de Usuarios en Linux</h2>
+            <p>Dependiendo de tu usuario, tendrás permisos limitados o absolutos. Existen tres categorías principales:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tipo de Usuario</th>
+                            <th>Directorio Home (Privado)</th>
+                            <th>Características y Uso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Superusuario (Root)</strong></td>
+                            <td><code>/root</code></td>
+                            <td>Administrador supremo. Tiene acceso total. <strong>Peligro:</strong> No debe usarse para tareas diarias, ya que un error puede destruir el sistema. Su prompt es <code>#</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. Usuarios Normales</strong></td>
+                            <td><code>/home/usuario</code></td>
+                            <td>Para uso diario (navegar, crear documentos). Son creados por Root y tienen privilegios limitados a su propio directorio. Su prompt es <code>$</code>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. Usuarios de Sistema</strong></td>
+                            <td><em>No aplica (Nologin)</em></td>
+                            <td>Cuentas ocultas que ejecutan servicios (ej. impresoras, servidores web, bases de datos). <strong>No puedes iniciar sesión</strong> con ellos en la terminal.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3 -->
+        <section class="card animate-on-scroll" id="ficheros">
+            <h2>03. El Sistema de Ficheros: Windows vs Linux</h2>
+            <p>La forma en que Linux organiza los discos duros es radicalmente distinta a los sistemas de Microsoft.</p>
+
+            <h3>El modelo Windows</h3>
+            <p>Utiliza <strong>letras de unidad</strong>. Si tienes tres discos, tendrás tres árboles separados: <code>C:\</code>, <code>D:\</code>, y <code>E:\</code>. La barra separadora se inclina a la izquierda (<code>\</code>).</p>
+
+            <h3>El modelo Linux (Un Árbol Único)</h3>
+            <div class="highlight-box">
+                En Linux solo existe <strong>una única raíz</strong> principal, representada por la barra invertida <code>/</code> (inclinada a la derecha).
+            </div>
+            <ul>
+                <li><strong>Puntos de Montaje:</strong> Si conectas un disco duro nuevo, no aparecerá como "Unidad D:". En su lugar, Linux "cuelga" o <em>monta</em> ese disco dentro de una carpeta en la estructura existente (Ej. <code>/media/DiscoExterno</code>).</li>
+                <li><strong>Navegación Transparente:</strong> El usuario navega por las carpetas sin darse cuenta de si está cruzando físicamente de un disco duro a otro.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4 -->
+        <section class="card animate-on-scroll" id="directorios">
+            <h2>04. Estructura de Directorios Clave</h2>
+            <p>Todo el sistema nace de la raíz <code>/</code>. Aquí están las carpetas más importantes que encontrarás en el primer nivel:</p>
+
+            <div class="memo-grid">
+                <div class="memo-card">
+                    <h3>/bin & /sbin</h3>
+                    <p>Contienen los comandos ejecutables base (binarios). <code>/sbin</code> es exclusivo para comandos de administración de Root.</p>
+                </div>
+                <div class="memo-card">
+                    <h3>/etc</h3>
+                    <p>El corazón de la configuración. Aquí residen todos los archivos de configuración globales de las aplicaciones instaladas.</p>
+                </div>
+                <div class="memo-card">
+                    <h3>/var</h3>
+                    <p>Archivos <em>variables</em>. Contiene datos dinámicos como los <strong>logs (registros)</strong> del sistema y bases de datos.</p>
+                </div>
+                <div class="memo-card">
+                    <h3>/dev</h3>
+                    <p><em>Devices</em>. Contiene representaciones lógicas de los dispositivos de hardware (discos, puertos, terminales).</p>
+                </div>
+                <div class="memo-card">
+                    <h3>/home</h3>
+                    <p>Los "Documentos/Escritorio" de los usuarios normales. Cada usuario tiene su carpeta privada aquí.</p>
+                </div>
+                <div class="memo-card">
+                    <h3>/mnt & /media</h3>
+                    <p>Directorios vacíos utilizados para <em>montar</em> manualmente (mnt) o automáticamente (media) discos duros o USBs externos.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Explora la jerarquía de directorios y comprueba la ubicación del usuario actual utilizando comandos reales.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Ficheros Linux iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('pwd')">pwd</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_raiz')">ls /</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_etc')">ls /etc</button>
+                    <button class="btn-term" onclick="runSimCommand('su')">su -</button>
+                    <button class="btn-term" onclick="runSimCommand('pwd_root')">pwd (Root)</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let isRoot = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = isRoot ? `<span class="term-prompt-root">root@linuxdebian</span>:<span class="term-dir">~</span># ` : `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'pwd':
+                    if(!isRoot) { appendTerm("pwd", "/home/usuario"); }
+                    else { appendTerm("pwd", "/root"); }
+                    break;
+                case 'ls_raiz':
+                    appendTerm("ls /", "bin   dev  home  lib64  mnt  proc  run   srv  tmp  var\nboot  etc  lib   media  opt  root  sbin  sys  usr");
+                    break;
+                case 'ls_etc':
+                    appendTerm("ls /etc", "apt/      bash.bashrc   cron.d/    fstab     hostname   network/\napache2/  crontab       default/   group     hosts      ssh/");
+                    break;
+                case 'su':
+                    if(isRoot) { appendTerm("su -", ""); } 
+                    else { 
+                        appendTerm("su -", "Password:"); 
+                        isRoot = true; 
+                    }
+                    break;
+                case 'pwd_root':
+                    if(isRoot) { appendTerm("pwd", "/root"); }
+                    else { appendTerm("pwd", "/home/usuario\n(Pista: Ejecuta 'su -' primero para ser Root)"); }
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué es un Script en entornos Unix/Linux?", opts: ["Un programa binario cerrado.", "Un archivo de texto que contiene una secuencia de comandos a ejecutar.", "Un directorio exclusivo de Root.", "Un sistema de particionamiento de discos."], ans: 1, exp: "Un script es un archivo de texto plano interpretado línea por línea por el shell para automatizar procesos." },
+            { q: "2. De los siguientes editores de texto, ¿cuáles operan exclusivamente a través de la consola/terminal (CLI)?", opts: ["Gedit y Sublime Text.", "Nano y Vim.", "Atom y Kate.", "Geany y Notepad++."], ans: 1, exp: "Vim y Nano son editores de terminal integrados comúnmente, que no requieren interfaz gráfica para funcionar." },
+            { q: "3. ¿Por qué se desaconseja el uso rutinario de la cuenta 'Root' para tareas normales?", opts: ["Porque agota la memoria RAM del sistema.", "Porque Root tiene acceso absoluto y un error accidental puede corromper componentes críticos del sistema operativo.", "Porque cuesta dinero mantener la licencia de root.", "Porque no tiene acceso a internet."], ans: 1, exp: "Las buenas prácticas indican usar cuentas estándar y escalar privilegios solo cuando se requiera instalar o reconfigurar algo." },
+            { q: "4. A diferencia de Windows, que usa letras (C:, D:), ¿cómo gestiona Linux la conexión de un nuevo disco duro?", opts: ["Le asigna la letra A: o B:.", "Lo monta como un directorio dentro del árbol único que empieza en / (raíz).", "Crea un nuevo panel de control aislado.", "No soporta más de un disco duro."], ans: 1, exp: "Linux unifica todo en un solo árbol de directorios. Un disco extra simplemente se monta como una carpeta más, ej. en /media." },
+            { q: "5. ¿En qué directorio se almacenan los archivos y configuraciones personales (Escritorio, Descargas) de los usuarios de trabajo normal?", opts: ["/usr", "/root", "/var", "/home"], ans: 3, exp: "La carpeta /home aloja los directorios privados de todos los usuarios estándar." },
+            { q: "6. Si necesitas revisar los logs (registros de errores) de un servidor web caído, ¿en qué directorio principal debes buscar?", opts: ["/var", "/bin", "/dev", "/home"], ans: 0, exp: "El directorio /var (variable) guarda archivos dinámicos cuyo tamaño cambia constantemente, como los logs del sistema." },
+            { q: "7. ¿Qué característica principal define a un 'Usuario de Sistema' (ej. bin, lp, daemon)?", opts: ["Tienen permisos superiores a Root.", "Son cuentas 'nologin', no permiten abrir una sesión interactiva en la terminal.", "Solo existen en distribuciones de pago.", "Borran los archivos temporales automáticamente."], ans: 1, exp: "Son cuentas utilizadas exclusivamente por servicios de software en segundo plano; no están diseñadas para acceso humano." },
+            { q: "8. ¿Cuál es el directorio Home (privado) del superusuario Root?", opts: ["/home/root", "/admin", "/root", "/system"], ans: 2, exp: "A diferencia de los usuarios normales que se alojan en /home, el Root tiene un directorio independiente directamente colgando de la raíz: /root." },
+            { q: "9. ¿Dónde se almacenan típicamente los archivos de configuración global del sistema y aplicaciones instaladas?", opts: ["/etc", "/mnt", "/tmp", "/sbin"], ans: 0, exp: "El directorio /etc contiene los archivos de configuración del sistema (como los ajustes de red o contraseñas de grupos)." },
+            { q: "10. ¿Qué carácter se utiliza en Linux para separar los niveles en las rutas de directorios?", opts: ["La barra inclinada hacia la izquierda (\\).", "El guión medio (-).", "Los dos puntos (:).", "La barra inclinada hacia la derecha (/)."], ans: 3, exp: "Mientras Windows usa backslash (\\), Linux (y URLs de internet) utilizan la barra oblicua estándar (/) o forward slash." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

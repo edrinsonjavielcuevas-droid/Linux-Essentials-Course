@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Básicos Linux I - Exploración y Terminal</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">00. Introducción</a></li>
+                <li><a href="#gnome">01. Entorno Gráfico</a></li>
+                <li><a href="#shell">02. Shell y Terminal</a></li>
+                <li><a href="#comandos">03. Comandos Básicos</a></li>
+                <li><a href="#root">04. Acceso Root</a></li>
+                <li><a href="#procesos">05. Procesos y Monitoreo</a></li>
+                <li><a href="#apt">06. Gestor APT</a></li>
+                <li><a href="#terminal">07. Terminal Interactiva</a></li>
+                <li><a href="#ejercicios">08. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos I: <span>Exploración de Debian</span></h1>
+            <p>Documentación sobre la personalización inicial del entorno, la arquitectura del intérprete de comandos (Shell) y la sintaxis de las utilidades base para la administración de sistemas Linux.</p>
+        </section>
+
+        <!-- 1. GNOME -->
+        <section class="card animate-on-scroll" id="gnome">
+            <h2>01. Entorno Gráfico (GNOME)</h2>
+            <p>Al iniciar Debian, nos encontramos con el entorno de escritorio por defecto (GNOME). Antes de usar la terminal, es vital conocer la interfaz visual para facilitar la navegación.</p>
+            
+            <h3>Configuración Inicial</h3>
+            <ul>
+                <li><strong>Resolución:</strong> Clic derecho en el escritorio > <em>Configuración de pantalla</em> > Seleccionar la resolución nativa de tu monitor.</li>
+                <li><strong>Modo Pantalla Completa:</strong> En herramientas de virtualización, buscar en el menú <code>View > Full-screen Mode</code> para una experiencia de inmersión total.</li>
+            </ul>
+
+            <h3>Menú de Actividades</h3>
+            <p>Ubicado en la esquina superior izquierda. Permite buscar aplicaciones, archivos y configuraciones. Los íconos pueden anclarse (favoritos) o desanclarse fácilmente para personalizar el flujo de trabajo.</p>
+        </section>
+
+        <!-- 2. SHELL -->
+        <section class="card animate-on-scroll" id="shell">
+            <h2>02. El Shell y la Terminal</h2>
+            <p>El <strong>Shell</strong> (intérprete de comandos) es el programa principal que recoge lo que escribimos en la terminal, verifica si es una instrucción válida, y lo envía al Kernel para su ejecución.</p>
+            
+            <div class="highlight-box warning">
+                <strong>Regla de Oro en Linux (Case Sensitive):</strong> El sistema distingue estrictamente entre mayúsculas y minúsculas. El comando <code>ls</code> ejecutará una lista de archivos, pero <code>LS</code> o <code>Ls</code> devolverán un error de "orden no encontrada".
+            </div>
+
+            <h3>Indicadores del Prompt</h3>
+            <p>El "prompt" es el texto a la izquierda de la línea de comandos. Indica el usuario, el equipo, el directorio actual y los privilegios:</p>
+            <ul>
+                <li><code>usuario@linuxdebian:~$</code> — El símbolo <strong style="color:var(--secondary)">$</strong> indica que se trata de una cuenta de <strong>usuario estándar</strong>.</li>
+                <li><code>root@linuxdebian:~#</code> — El símbolo <strong style="color:var(--accent)">#</strong> indica que la sesión pertenece al <strong>superusuario (Root)</strong>, con control absoluto.</li>
+            </ul>
+        </section>
+
+        <!-- 3. COMANDOS BÁSICOS -->
+        <section class="card animate-on-scroll" id="comandos">
+            <h2>03. Comandos de Navegación y Control</h2>
+            <p>Los comandos pueden ejecutarse de forma aislada o acompañados de <strong>argumentos</strong> (modificadores que alteran el comportamiento de la instrucción).</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Muestra el espacio en disco (el argumento -h ajusta la lectura a MB/GB)</span><br>
+<span class="code-cmd">df</span> -h<br><br>
+<span class="code-comment"># Muestra la fecha y hora actual del sistema</span><br>
+<span class="code-cmd">date</span><br><br>
+<span class="code-comment"># Lista el contenido del directorio actual</span><br>
+<span class="code-cmd">ls</span><br><br>
+<span class="code-comment"># Navegar y entrar a una carpeta específica (Change Directory)</span><br>
+<span class="code-cmd">cd</span> Documentos<br><br>
+<span class="code-comment"># Volver al directorio padre (subir un nivel)</span><br>
+<span class="code-cmd">cd</span> ..<br><br>
+<span class="code-comment"># Limpiar toda la pantalla de la terminal</span><br>
+<span class="code-cmd">clear</span></code>
+            </div>
+
+            <h3>Cancelar la ejecución</h3>
+            <p>Si un proceso se queda en un ciclo infinito (como <code>ping www.google.com</code>) o el usuario comete un error, se puede forzar su interrupción enviando una señal de cancelación con el teclado: <strong>Ctrl + C</strong>.</p>
+        </section>
+
+        <!-- 4. ROOT -->
+        <section class="card animate-on-scroll" id="root">
+            <h2>04. Acceso al Usuario Root</h2>
+            <p>Para ejecutar tareas críticas de administración (instalar paquetes, modificar redes o particiones), es necesario escalar privilegios al superusuario temporalmente.</p>
+            
+            <div class="code-block">
+                <code><span class="code-cmd">su</span> -</code>
+            </div>
+            <p>El comando <em>Substitute User</em> (<code>su</code>) pedirá la contraseña de administrador. Una vez validada, el entorno cambia completamente al usuario root y el prompt mostrará el caracter <strong>#</strong>.</p>
+        </section>
+
+        <!-- 5. MONITOREO -->
+        <section class="card animate-on-scroll" id="procesos">
+            <h2>05. Monitoreo de Recursos</h2>
+            <p>Comandos indispensables para evaluar el rendimiento y consumo del sistema en tiempo real:</p>
+
+            <ul>
+                <li><code><span class="code-cmd">free</span> -m</code> : Despliega el estado de la memoria RAM (Total, Usada, Libre, Caché) en formato Megabytes.</li>
+                <li><code><span class="code-cmd">top</span></code> : Monitor clásico de procesos. Muestra dinámicamente los servicios activos y el uso de CPU. Se detiene con <strong>Ctrl + C</strong> o la tecla <strong>q</strong>.</li>
+                <li><code><span class="code-cmd">htop</span></code> : Versión moderna, interactiva y con interfaz de colores de <code>top</code> (requiere instalación manual).</li>
+            </ul>
+        </section>
+
+        <!-- 6. APT -->
+        <section class="card animate-on-scroll" id="apt">
+            <h2>06. Gestor de Paquetes (APT)</h2>
+            <p>En sistemas Debian, el software se gestiona a través de <strong>APT</strong> (Advanced Package Tool). Si un comando devuelve "orden no encontrada", es probable que el paquete deba ser instalado.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># 1. Buscar si el programa existe en los repositorios en línea</span><br>
+<span class="code-cmd">apt search</span> htop<br><br>
+<span class="code-comment"># 2. Instalar el paquete (obligatorio ser usuario root)</span><br>
+<span class="code-cmd">apt install</span> htop</code>
+            </div>
+            
+            <div class="highlight-box">
+                <strong>💡 Tip de Sistema:</strong> Este mismo procedimiento es el estándar para instalar herramientas de red, bases de datos o librerías de programación necesarias en laboratorios profesionales.
+            </div>
+        </section>
+
+        <!-- 7. TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>07. Terminal Simulada</h2>
+            <p>Ejecuta los comandos abordados en la lección para ver su comportamiento interactivo. <em>Intenta instalar <code>htop</code> sin ser root primero para ver qué sucede.</em></p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Shell Debian iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('date')">date</button>
+                    <button class="btn-term" onclick="runSimCommand('df')">df -h</button>
+                    <button class="btn-term" onclick="runSimCommand('ls')">ls -l</button>
+                    <button class="btn-term" onclick="runSimCommand('su')">su -</button>
+                    <button class="btn-term" onclick="runSimCommand('free')">free -m</button>
+                    <button class="btn-term" onclick="runSimCommand('apt')">apt install htop</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>08. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Lógica de Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let isRoot = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = isRoot ? `<span class="term-prompt-root">root@linuxdebian</span>:<span class="term-dir">~</span># ` : `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'date':
+                    appendTerm("date", "Mon Jul 27 13:35:41 AST 2026");
+                    break;
+                case 'df':
+                    appendTerm("df -h", "Filesystem      Size  Used Avail Use% Mounted on\nudev            964M     0  964M   0% /dev\ntmpfs           199M  1.1M  198M   1% /run\n/dev/sda1        20G  4.5G   15G  24% /\ntmpfs           994M     0  994M   0% /dev/shm");
+                    break;
+                case 'ls':
+                    appendTerm("ls -l", "drwxr-xr-x 2 usuario usuario 4096 Jul 27 10:00 Descargas\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 11:30 Documentos\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 09:15 Escritorio");
+                    break;
+                case 'su':
+                    if(isRoot) { appendTerm("su -", ""); } 
+                    else { 
+                        appendTerm("su -", "Password:"); 
+                        isRoot = true; 
+                    }
+                    break;
+                case 'free':
+                    appendTerm("free -m", "              total        used        free      shared  buff/cache   available\nMem:           1987         245        1230          12         511        1590\nSwap:           975           0         975");
+                    break;
+                case 'apt':
+                    if(!isRoot) {
+                        appendTerm("apt install htop", "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?");
+                    } else {
+                        appendTerm("apt install htop", "Reading package lists... Done\nBuilding dependency tree... Done\nSuggested packages: strace\nThe following NEW packages will be installed:\n  htop\n0 upgraded, 1 newly installed, 0 to remove.\nUnpacking htop (3.0.5-7) ...\nSetting up htop (3.0.5-7) ...");
+                    }
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. En la consola de Linux, ¿cuál será el resultado si tecleas 'LS' (en mayúsculas) en lugar de 'ls'?", opts: ["Se mostrarán los archivos ocultos del sistema.", "Se listarán los directorios normalmente.", "Devolverá un error de orden no encontrada porque Linux es Case Sensitive.", "El sistema reiniciará la interfaz gráfica."], ans: 2, exp: "Linux distingue rigurosamente entre mayúsculas y minúsculas." },
+            { q: "2. Si el indicador del prompt finaliza con el símbolo de dólar ($), esto significa:", opts: ["Que el sistema detectó conexión a internet.", "Que estás operando como un usuario estándar, sin permisos totales.", "Que estás utilizando la cuenta de Superusuario (Root).", "Que el sistema está esperando variables del sistema."], ans: 1, exp: "El '$' representa al usuario normal. El '#' se reserva para la cuenta root administrativa." },
+            { q: "3. ¿Qué instrucción de shell se utiliza para navegar hacia el directorio superior (retroceder un nivel)?", opts: ["cd /", "cd ..", "cd -", "back"], ans: 1, exp: "Los dos puntos consecutivos (..) son el atajo estándar para referirse a la carpeta contenedora o padre." },
+            { q: "4. Un proceso interactivo no finaliza en tu terminal. ¿Qué atajo de teclado fuerza la interrupción del comando actual?", opts: ["Alt + F4", "Ctrl + Z", "Ctrl + C", "Esc"], ans: 2, exp: "Ctrl + C envía una señal de interrupción al proceso en primer plano, forzando su cierre." },
+            { q: "5. ¿Qué comando te permite verificar el consumo y disponibilidad de memoria RAM en el sistema en formato legible (Megabytes)?", opts: ["df -h", "free -m", "lsblk", "top -ram"], ans: 1, exp: "La instrucción 'free' gestiona la vista de memoria, y el argumento '-m' la estandariza a Megabytes." },
+            { q: "6. Para instalar una herramienta de monitoreo visual o paquete de software en Debian, ¿cuál es el gestor oficial a invocar en consola?", opts: ["wget", "apt", "npm", "pip"], ans: 1, exp: "APT (Advanced Package Tool) gestiona las consultas, descargas e instalaciones en distribuciones basadas en Debian." },
+            { q: "7. ¿Qué es necesario antes de poder ejecutar con éxito un 'apt install'?", opts: ["Estar dentro del directorio de descargas.", "Tener abierta la interfaz GNOME.", "Estar logueado como el usuario administrador / root.", "Reiniciar el Kernel."], ans: 2, exp: "La instalación de software afecta a todo el sistema, por lo que requiere escalar a privilegios de Root (ej. mediante 'su -')." },
+            { q: "8. ¿Cuál es el propósito de utilizar el comando 'clear' en el flujo de trabajo diario?", opts: ["Eliminar todos los archivos temporales del sistema.", "Limpiar la pantalla de la terminal para mejorar la visualización.", "Desinstalar paquetes no utilizados por APT.", "Cerrar la sesión activa del usuario."], ans: 1, exp: "'clear' simplemente vacía el búfer visual de la pantalla, sin alterar datos internos." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
