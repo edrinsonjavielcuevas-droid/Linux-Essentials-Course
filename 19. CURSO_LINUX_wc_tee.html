@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XV - WC y TEE</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#wc">1. Analizador de Texto (wc)</a></li>
+                <li><a href="#wc-tuberias">2. Uso de wc en Tuberías</a></li>
+                <li><a href="#tee">3. El Divisor de Flujo (tee)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XV: <span>Contadores y División de Flujo</span></h1>
+            <p>Aprende a realizar auditorías rápidas contando usuarios o archivos con <code>wc</code>, y descubre cómo duplicar la salida de un comando para verla en pantalla y guardarla en un log simultáneamente usando <code>tee</code>.</p>
+        </section>
+
+        <!-- SECCIÓN 1: WC -->
+        <section class="card animate-on-scroll" id="wc">
+            <h2>01. El Analizador de Texto (`wc`)</h2>
+            <p>El comando <code>wc</code> (<em>Word Count</em>) es un filtro estadístico que analiza flujos de texto y devuelve métricas exactas.</p>
+
+            <p>Si lo ejecutas sin banderas (ej. <code>wc nombres.txt</code>), te devolverá 3 números: <strong>Líneas, Palabras y Bytes</strong> (en ese orden).</p>
+
+            <h3>Banderas de Filtrado Específico</h3>
+            <p>Normalmente, solo necesitamos un dato concreto para automatizar scripts. Puedes aislar el resultado usando:</p>
+            <ul>
+                <li><code><span class="code-cmd">wc</span> -l</code> : Cuenta únicamente las <strong>Líneas</strong> (Lines).</li>
+                <li><code><span class="code-cmd">wc</span> -w</code> : Cuenta únicamente las <strong>Palabras</strong> (Words).</li>
+                <li><code><span class="code-cmd">wc</span> -c</code> : Cuenta únicamente los <strong>Bytes</strong>.</li>
+                <li><code><span class="code-cmd">wc</span> -m</code> : Cuenta los <strong>Caracteres</strong> (Suele ser idéntico a los bytes, salvo en textos con codificaciones especiales donde un carácter ocupa más de un byte).</li>
+                <li><code><span class="code-cmd">wc</span> -L</code> : (Mayúscula) Encuentra y devuelve la longitud en caracteres de la <strong>línea más larga</strong> del documento.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 2: WC en Tuberías -->
+        <section class="card animate-on-scroll" id="wc-tuberias">
+            <h2>02. Casos de Uso de `wc` en Tuberías</h2>
+            <p>El verdadero poder de <code>wc</code> sale a relucir cuando lo colocas al final de una tubería (Pipeline).</p>
+
+            <h3>¿Cuántos usuarios hay en mi servidor?</h3>
+            <p>Sabiendo que el archivo <code>/etc/passwd</code> guarda un usuario por cada línea, podemos deducir el total:</p>
+            <div class="code-block">
+                <code><span class="code-cmd">cat</span> /etc/passwd | <span class="code-cmd">wc</span> -l<br>
+<span class="code-comment">> 37</span></code>
+            </div>
+
+            <h3>¿Cuántos archivos y carpetas hay aquí?</h3>
+            <p>Podemos listar un directorio y contar las líneas del resultado:</p>
+            <div class="code-block">
+                <code><span class="code-cmd">ls</span> -l | <span class="code-cmd">wc</span> -l<br>
+<span class="code-comment">> 23</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: TEE -->
+        <section class="card animate-on-scroll" id="tee">
+            <h2>03. El Divisor de Flujo (`tee`)</h2>
+            <p>En clases anteriores aprendimos a guardar la salida de un comando usando <code>></code> (ej. <code>ls -l > archivo.txt</code>). <strong>¿El problema?</strong> Al hacer eso, la terminal se queda en silencio; el texto se va al archivo y no ves nada en tu pantalla.</p>
+
+            <div class="highlight-box">
+                El comando <code>tee</code> resuelve esto. Funciona como una tubería en forma de "T" en plomería: toma el flujo de entrada y lo divide en dos direcciones simultáneas: <strong>lo imprime en tu pantalla (stdout) Y lo guarda en un archivo.</strong>
+            </div>
+
+            <div class="code-block">
+                <code><span class="code-comment"># El resultado sale por pantalla y también se guarda en 'listar.txt'</span><br>
+<span class="code-cmd">ls</span> -l | <span class="code-cmd">tee</span> listar.txt</code>
+            </div>
+
+            <h3>Archivos Múltiples</h3>
+            <p>Incluso puedes enviarlo a múltiples archivos de backup al mismo tiempo separándolos por un espacio:</p>
+            <div class="code-block">
+                <code><span class="code-cmd">ls</span> -l | <span class="code-cmd">tee</span> listar1.txt listar2.txt</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: TEE EN VIVO -->
+        <section class="card animate-on-scroll" id="tee-vivo">
+            <h2>04. Casos de Uso de `tee` en Vivo</h2>
+            <p><code>tee</code> brilla cuando se ejecutan comandos de diagnóstico en tiempo real.</p>
+
+            <p>Digamos que estás haciendo un <code>ping</code> infinito hacia un servidor para auditar caídas de red. Necesitas ver las interrupciones con tus propios ojos, pero también necesitas que quede guardado en un log como evidencia.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">ping</span> google.com | <span class="code-cmd">tee</span> log_de_red.txt</code>
+            </div>
+            <p><em>Verás los tiempos de respuesta en tu monitor en tiempo real y, al presionar <strong>Ctrl + C</strong>, toda esa historia habrá quedado inmortalizada en el archivo log.</em></p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Prueba el contador de palabras y el divisor de flujos con estos comandos emulados.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Tuberías iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Archivo cargado en memoria: 'texto.txt' (2 líneas, 6 palabras)</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('wc_raw')">wc texto.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('wc_l')">cat texto.txt | wc -l</button>
+                    <button class="btn-term" onclick="runSimCommand('wc_w')">cat texto.txt | wc -w</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_tee')">ls | tee salida.log</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_log')">cat salida.log</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let logExists = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'wc_raw':
+                    appendTerm("wc texto.txt", " 2  6 44 texto.txt");
+                    break;
+                case 'wc_l':
+                    appendTerm("cat texto.txt | wc -l", "2");
+                    break;
+                case 'wc_w':
+                    appendTerm("cat texto.txt | wc -w", "6");
+                    break;
+                case 'ls_tee':
+                    logExists = true;
+                    appendTerm("ls | tee salida.log", "Descargas\nDocumentos\nEscritorio\ntexto.txt");
+                    break;
+                case 'cat_log':
+                    if(logExists) {
+                        appendTerm("cat salida.log", "Descargas\nDocumentos\nEscritorio\ntexto.txt");
+                    } else {
+                        appendTerm("cat salida.log", "<span style='color:var(--accent)'>cat: salida.log: No such file or directory</span>");
+                    }
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué significan las siglas del comando 'wc'?", opts: ["Window Control", "Word Count (Conteo de Palabras)", "Write Code", "Who Connected"], ans: 1, exp: "Su función primordial, aunque cuenta líneas y bytes, nació para contar palabras." },
+            { q: "2. Si ejecutas 'wc' en un archivo sin pasarle ninguna bandera u opción, ¿cuántos números te devuelve por defecto en la salida?", opts: ["Uno solo (el número de líneas).", "Dos (líneas y palabras).", "Tres (líneas, palabras y bytes/caracteres).", "Ninguno, da error sin banderas."], ans: 2, exp: "El reporte base siempre emite esas tres columnas estadísticas." },
+            { q: "3. ¿Qué bandera debes usar en 'wc' si quieres auditar exclusivamente la cantidad de LÍNEAS que tiene un documento de código enorme?", opts: ["-L (mayúscula)", "-lines", "-w", "-l (minúscula)"], ans: 3, exp: "La bandera '-l' (lines) filtrará la salida y solo te mostrará el conteo vertical." },
+            { q: "4. Estás programando un analizador de texto y necesitas saber el largo de la línea más ancha del documento. ¿Qué bandera utilizas?", opts: ["-L (L mayúscula)", "-w", "-max", "-l (L minúscula)"], ans: 0, exp: "La bandera -L devuelve el número de caracteres de la línea que es más larga en todo el documento." },
+            { q: "5. Tienes una carpeta con muchísimos archivos. En lugar de contarlos a mano, ¿qué pipeline (tubería) puedes usar para automatizar el conteo?", opts: ["count | ls", "ls -l | wc -l", "dir > wc", "ls >> wc"], ans: 1, exp: "El comando 'ls -l' imprime un archivo por cada línea, luego la tubería '|' le pasa esa lista al 'wc -l' para que cuente las líneas resultantes." },
+            { q: "6. Estás ejecutando un comando de diagnóstico de red. Si utilizas el operador '>' (ej. ping > red.log), ¿qué problema enfrentarás visualmente?", opts: ["El archivo red.log se corromperá.", "La terminal se cerrará por seguridad.", "No verás absolutamente nada en la pantalla, toda la información se inyecta silenciosamente en el archivo.", "El comando no funcionará sin Root."], ans: 2, exp: "La redirección simple secuestra el flujo de salida, dejando ciega a la consola del usuario." },
+            { q: "7. ¿Cuál es el propósito principal del comando 'tee'?", opts: ["Imprimir un dibujo en la consola.", "Dividir la salida de un comando: mostrarla en tiempo real en la pantalla y, simultáneamente, guardarla en un archivo.", "Unir dos archivos diferentes en uno solo.", "Cortar columnas de texto."], ans: 1, exp: "Resuelve el problema de la redirección ciega. Actúa como un conector en forma de 'T'." },
+            { q: "8. ¿Es posible usar 'tee' para enviar un flujo de datos a varios archivos de respaldo al mismo tiempo?", opts: ["Sí, simplemente escribiendo los nombres separados por espacios (ej. tee archivo1 archivo2).", "No, tee solo soporta un archivo a la vez.", "Sí, pero se necesitan múltiples tuberías.", "No, eso colapsaría la memoria RAM."], ans: 0, exp: "'tee' aceptará tantos argumentos de archivo como le pases." },
+            { q: "9. Tienes un archivo 'notas.txt'. Quieres contar solo los Caracteres/Bytes. ¿Qué bandera usas con wc?", opts: ["-c (o -m)", "-l", "-words", "-b"], ans: 0, exp: "-c cuenta bytes, y -m caracteres. En ASCII estándar arrojarán el mismo número." },
+            { q: "10. ¿De dónde proviene el nombre 'tee'?", opts: ["De las tuberías de plomería en forma de 'T' que dividen el agua hacia dos direcciones.", "De la palabra inglesa 'Tree' mal escrita.", "Es un acrónimo de 'Terminal Execution Environment'.", "No tiene significado técnico."], ans: 0, exp: "Como Linux trata los flujos de datos como líquidos a través de tuberías (pipes |), 'tee' hace honor a las uniones T de PVC." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

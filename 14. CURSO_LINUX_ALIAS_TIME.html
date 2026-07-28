@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux X - Alias, Time y Calendarios</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#alias">1. Creación de Atajos (alias)</a></li>
+                <li><a href="#time">2. Medir Rendimiento (time)</a></li>
+                <li><a href="#cal">3. Calendarios (cal y ncal)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos X: <span>Macros, Tiempos y Utilidades</span></h1>
+            <p>Descubre cómo crear comandos personalizados para ahorrar tiempo, auditar el rendimiento de tu sistema midiendo procesos y utilizar herramientas clásicas integradas en la consola de Linux.</p>
+        </section>
+
+        <!-- SECCIÓN 1: ALIAS -->
+        <section class="card animate-on-scroll" id="alias">
+            <h2>01. Creando Atajos Personalizados (`alias`)</h2>
+            <p>El comando <code>alias</code> permite crear un nombre corto o "macro" que el sistema sustituirá automáticamente por un comando más largo y complejo al momento de ejecutarlo.</p>
+
+            <h3>Crear un Alias</h3>
+            <p>Digamos que estás cansado de escribir <code>du -sm /home/usuario</code> para ver el tamaño de tu carpeta. Puedes crear un comando nuevo llamado <strong>"tam"</strong> (o como quieras llamarlo).</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Sintaxis: alias nombre="comando_largo"</span><br>
+<span class="code-cmd">alias</span> tam="du -sm /home/usuario"</code>
+            </div>
+            <p>Ahora, con solo teclear <code>tam</code> y presionar Enter, el sistema ejecutará toda la cadena anterior.</p>
+
+            <h3>Listar los Alias Actuales</h3>
+            <p>Si escribes <code>alias</code> sin argumentos, el sistema imprimirá una lista de todos los alias activos. Verás que Linux trae muchos configurados por defecto (por ejemplo, <code>ls</code> suele ser un alias de <code>ls --color=auto</code>).</p>
+        </section>
+
+        <!-- SECCIÓN 2: TIME -->
+        <section class="card animate-on-scroll" id="time">
+            <h2>02. Auditoría de Tiempos de Ejecución (`time`)</h2>
+            <p>¿Alguna vez te has preguntado cuánto tarda exactamente un proceso en completarse? El comando <code>time</code> no te dice la hora actual, sino que funciona como un <strong>cronómetro de diagnóstico</strong>.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Se antepone 'time' a cualquier comando que desees medir</span><br>
+<span class="code-cmd">time</span> du -a /</code>
+            </div>
+
+            <h3>Desglose de los Resultados de Time</h3>
+            <p>Al finalizar (o incluso si abortas el comando con <strong>Ctrl+C</strong>), <code>time</code> imprimirá tres métricas clave:</p>
+            <ul>
+                <li><strong>real (Tiempo Real):</strong> El tiempo exacto de reloj que transcurrió desde que presionaste Enter hasta que el proceso finalizó.</li>
+                <li><strong>user (Usuario):</strong> El tiempo de procesamiento (CPU) que se consumió ejecutando el código propio de la aplicación en modo usuario.</li>
+                <li><strong>sys (Sistema):</strong> El tiempo de procesamiento que gastó el Kernel del sistema operativo resolviendo peticiones para dicho comando.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 3: CAL Y NCAL -->
+        <section class="card animate-on-scroll" id="cal">
+            <h2>03. Utilidades de Terminal (`cal` y `ncal`)</h2>
+            <p>Linux cuenta con pequeñas utilidades históricas integradas para organizar el trabajo, como el calendario de consola.</p>
+
+            <div class="highlight-box warning">
+                <strong>¿Orden no encontrada?</strong> Si al teclear <code>cal</code> el sistema arroja error, significa que la librería no está instalada. Para solucionarlo entra como Root (<code>su -</code>) y ejecuta: <code>apt-get install bsdmainutils</code> (o simplemente <code>ncal</code> en distros modernas).
+            </div>
+
+            <h3>El Comando `cal`</h3>
+            <p>Muestra el calendario clásico. Si lo ejecutas solo, imprime el mes actual. Pero es altamente personalizable:</p>
+            <ul>
+                <li><code><span class="code-cmd">cal</span> 2025</code> : Imprime todos los meses del año 2025.</li>
+                <li><code><span class="code-cmd">cal</span> -m 8 1999</code> : Imprime específicamente el mes de Agosto (8) del año 1999.</li>
+            </ul>
+
+            <h3>La alternativa `ncal`</h3>
+            <p>Es una versión con un diseño alternativo (a menudo vertical) y permite opciones extra, como forzar que la semana comience en Lunes (estándar europeo/latino) en lugar de Domingo, utilizando la bandera <code>-M</code> (mayúscula).</p>
+            <div class="code-block">
+                <code><span class="code-cmd">ncal</span> -M</code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada</h2>
+            <p>Pon en práctica la creación de macros, la medición de procesos y las utilidades de calendario.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Optimización iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('alias_create')">alias ll="ls -l"</button>
+                    <button class="btn-term" onclick="runSimCommand('ll')">ll</button>
+                    <button class="btn-term" onclick="runSimCommand('time_ls')">time ls</button>
+                    <button class="btn-term" onclick="runSimCommand('cal_2022')">cal 2022</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let aliasCreated = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'alias_create':
+                    aliasCreated = true;
+                    appendTerm('alias ll="ls -l"', "");
+                    break;
+                case 'll':
+                    if(aliasCreated) {
+                        appendTerm("ll", "total 4\ndrwxr-xr-x 2 usuario usuario 4096 Jul 27 10:00 Descargas");
+                    } else {
+                        appendTerm("ll", "bash: ll: command not found");
+                    }
+                    break;
+                case 'time_ls':
+                    appendTerm("time ls", "Descargas\n\nreal    0m0.003s\nuser    0m0.001s\nsys     0m0.001s");
+                    break;
+                case 'cal_2022':
+                    appendTerm("cal 2022", "                            2022\n\n       January               February                 March          \nSu Mo Tu We Th Fr Sa   Su Mo Tu We Th Fr Sa   Su Mo Tu We Th Fr Sa  \n                   1          1  2  3  4  5          1  2  3  4  5  \n 2  3  4  5  6  7  8    6  7  8  9 10 11 12    6  7  8  9 10 11 12  \n 9 10 11 12 13 14 15   13 14 15 16 17 18 19   13 14 15 16 17 18 19  \n16 17 18 19 20 21 22   20 21 22 23 24 25 26   20 21 22 23 24 25 26  \n23 24 25 26 27 28 29   27 28                  27 28 29 30 31        \n30 31                                                               \n...");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es el propósito fundamental del comando 'alias' en Linux?", opts: ["Crear accesos directos ocultos para hackear el sistema.", "Asignar un nombre corto personalizado a un comando complejo o de uso frecuente para agilizar el trabajo.", "Cambiar permanentemente el nombre de usuario de la sesión activa.", "Renombrar archivos de texto."], ans: 1, exp: "El alias actúa como una 'macro' en la consola. Al escribir el alias, el shell ejecuta automáticamente la orden larga asociada." },
+            { q: "2. Si digitas el comando 'alias' por sí solo y presionas Enter, ¿qué sucede?", opts: ["El sistema entra en modo de configuración.", "Se eliminan todos los comandos personalizados.", "Se imprime en pantalla una lista de todos los alias que actualmente están activos en el sistema.", "No pasa nada."], ans: 2, exp: "Lanzar 'alias' sin argumentos es la forma de auditar y visualizar qué atajos ya vienen preconfigurados por tu distribución." },
+            { q: "3. ¿Qué información vital te proporciona el comando 'time'?", opts: ["Imprime un reloj digital en la pantalla.", "Cambia la fecha del sistema.", "Mide y te informa cuánto tiempo exacto tardó un comando en ejecutarse desde que empezó hasta que finalizó.", "Detiene la ejecución de un programa por unos segundos."], ans: 2, exp: "'time' funciona como un cronómetro de diagnóstico para medir la eficiencia de comandos o scripts pesados." },
+            { q: "4. En el reporte final de 'time', ¿qué representa la fila que dice 'real'?", opts: ["El tiempo que el comando pasó esperando conexión a internet.", "El tiempo absoluto de reloj que transcurrió desde que enviaste el comando hasta su terminación.", "El tiempo de procesamiento puro que usó la CPU.", "El tiempo gastado por el Kernel."], ans: 1, exp: "El valor 'real' es el tiempo cronológico desde el inicio hasta el final, independientemente de qué estuviera haciendo la computadora de fondo." },
+            { q: "5. Estás midiendo un proceso muy pesado con 'time du -a /', pero decides cancelarlo presionando 'Ctrl + C'. ¿Qué hace el comando 'time'?", opts: ["Falla y no muestra ningún dato.", "Muestra el tiempo que el comando hubiera tardado en terminar.", "De todas formas imprime el resumen del tiempo que alcanzó a transcurrir antes de que lo detuvieras.", "Bloquea la terminal."], ans: 2, exp: "Incluso frente a interrupciones, el envoltorio de 'time' captura el evento y te reporta el tiempo exacto consumido hasta el aborto." },
+            { q: "6. ¿Qué función cumple el comando 'cal'?", opts: ["Realiza cálculos matemáticos en la consola.", "Calibra la pantalla del sistema.", "Imprime un calendario en la terminal.", "Muestra la calidad de conexión de red."], ans: 2, exp: "Es una utilidad de línea de comandos clásica (derivada de UNIX) que renderiza rápidamente calendarios mensuales o anuales." },
+            { q: "7. Si quieres consultar cómo cayeron los días en un año específico completo (por ejemplo, 1995), ¿qué debes teclear?", opts: ["cal -year 1995", "cal 1995", "calendar 1995", "date 1995"], ans: 1, exp: "Solo tienes que pasarle el argumento numérico del año de 4 dígitos." },
+            { q: "8. Ejecutas 'cal' y la consola responde: 'orden no encontrada'. ¿Qué paquete suele contener esta utilidad y debe ser instalado vía apt-get?", opts: ["calendar-utils", "time-package", "bsdmainutils (o ncal en sistemas recientes)", "gnome-calendar"], ans: 2, exp: "Si una utilidad base no existe, usualmente reside en paquetes heredados de utilidades UNIX como bsdmainutils." },
+            { q: "9. Tienes 'cal' pero quieres utilizar la versión alternativa 'ncal'. ¿Cuál es una diferencia visual típica de 'ncal'?", opts: ["Muestra el calendario en una interfaz web.", "Cambia la orientación del calendario, a menudo mostrándolo en formato vertical, y puede resaltar el día de hoy.", "Solo muestra días festivos.", "Está en chino."], ans: 1, exp: "ncal reordena la matriz de días verticalmente y ofrece banderas extras para formateo regional." },
+            { q: "10. Usando 'ncal', quieres forzar que la primera columna de la semana sea el Lunes y no el Domingo. ¿Qué bandera aplicas?", opts: ["ncal -L", "ncal --monday", "ncal -m", "ncal -M (Mayúscula)"], ans: 3, exp: "La opción -M le indica a ncal que altere el calendario para reflejar la semana laboral estándar donde el lunes es el día 1." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

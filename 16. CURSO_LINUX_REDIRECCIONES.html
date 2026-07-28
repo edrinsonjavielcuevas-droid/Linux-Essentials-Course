@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XII - Redireccionamiento</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#streams">1. Los Canales Estándar</a></li>
+                <li><a href="#cat-tr">2. Input Interactivo</a></li>
+                <li><a href="#redireccion">3. Redirección (> y >>)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XII: <span>Redireccionamiento (I/O)</span></h1>
+            <p>Descubre cómo Linux manipula el flujo de datos. Aprende qué son los canales estándar, cómo interactuar en vivo con los comandos y cómo redirigir el texto de la pantalla hacia archivos estáticos.</p>
+        </section>
+
+        <!-- SECCIÓN 1: STREAMS -->
+        <section class="card animate-on-scroll" id="streams">
+            <h2>01. La Filosofía Base y Canales Estándar</h2>
+            <p>En el núcleo de la arquitectura Linux existe una regla fundamental: <strong>"Todo es un fichero"</strong> (Everything is a file). Incluso el hardware (el teclado, el monitor, la impresora) son tratados lógicamente por el sistema como si fuesen simples archivos de texto ubicados en el directorio <code>/dev</code>.</p>
+
+            <h3>Los 3 Códigos de Entrada/Salida</h3>
+            <p>Cuando un comando se ejecuta, se comunica con el mundo exterior utilizando tres "canales" principales:</p>
+            
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nombre Técnico</th>
+                            <th>Comportamiento por Defecto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>0</strong></td>
+                            <td><code>stdin</code> (Standard Input)</td>
+                            <td>El sistema se queda esperando que escribas datos usando el <strong>Teclado</strong>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>1</strong></td>
+                            <td><code>stdout</code> (Standard Output)</td>
+                            <td>El sistema imprime el resultado exitoso del comando en el <strong>Monitor (Pantalla)</strong>.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2</strong></td>
+                            <td><code>stderr</code> (Standard Error)</td>
+                            <td>Si ocurre un fallo, el mensaje de advertencia o error también se imprime en la <strong>Pantalla</strong>, pero usa un canal lógicamente separado.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: INTERACTIVIDAD -->
+        <section class="card animate-on-scroll" id="cat-tr">
+            <h2>02. Comandos con Entrada Estándar (stdin)</h2>
+            <p>Usualmente le pasamos un archivo al comando <code>cat</code> (ej. <code>cat archivo.txt</code>). Pero, ¿qué pasa si no le pasamos ninguno?</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">cat</span></code>
+            </div>
+            
+            <p>Si ejecutas <code>cat</code> a secas, el cursor se quedará parpadeando. El comando está esperando recibir datos por el canal <strong>0 (stdin)</strong>. Si escribes "Hola" en tu teclado y presionas Enter, el comando lo repetirá inmediatamente en la pantalla (canal <strong>1 stdout</strong>).</p>
+            
+            <div class="highlight-box warning">
+                Para salir de este modo infinito donde el comando "escucha" el teclado, debes enviar una señal de fin de archivo presionando: <strong>Ctrl + D</strong>.
+            </div>
+
+            <h3>Comando `tr` (Translate)</h3>
+            <p>Otro comando que escucha el <code>stdin</code> es <code>tr</code>. Se usa para sustituir caracteres al vuelo.</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Cambia todas las letras 'a' por 'o'</span><br>
+<span class="code-cmd">tr</span> a o<br>
+<span class="code-comment">> hola (Escribes tú en el stdin)</span><br>
+<span class="code-comment">> holo (Responde el comando en el stdout)</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: REDIRECCIÓN -->
+        <section class="card animate-on-scroll" id="redireccion">
+            <h2>03. Operadores de Redirección</h2>
+            <p>El verdadero poder en la terminal surge cuando alteramos el comportamiento por defecto de la Salida Estándar (canal 1). En lugar de que el resultado salga volando por la pantalla y se pierda, podemos <em>redirigirlo</em> hacia un archivo permanente.</p>
+
+            <h3>1. Sobrescribir ( > )</h3>
+            <p>El símbolo Mayor Que <code>></code> empuja la salida hacia un fichero. <strong>Precaución:</strong> Si el archivo ya tiene contenido previo, este será destruido y reemplazado completamente por lo nuevo.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">echo</span> "Hola" > f1.txt<br>
+<span class="code-cmd">echo</span> "Adiós" > f1.txt <span class="code-comment"># Ahora f1.txt SOLO contiene 'Adiós'</span></code>
+            </div>
+
+            <h3>2. Añadir / Concatenar ( >> )</h3>
+            <p>El doble símbolo <code>>></code> es el método seguro. Empuja la salida hacia un fichero, pero <strong>añade el texto al final</strong> de la última línea, preservando toda la información que ya existía.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">echo</span> "Línea 1" >> log.txt<br>
+<span class="code-cmd">date</span> >> log.txt<br>
+<span class="code-cmd">cat</span> /etc/passwd >> log.txt</code>
+            </div>
+            <p>En el ejemplo anterior, <code>log.txt</code> contendrá la frase, debajo la fecha actual, y debajo toda la lista de usuarios del sistema.</p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada</h2>
+            <p>Pon a prueba la redirección de flujo. Interactúa con el archivo virtual y observa cómo se sobrescribe o se concatena la información.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Redirección I/O iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('echo_overwrite')">echo "Dato A" > file.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_append')">echo "Dato B" >> file.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('date_append')">date >> file.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_file')">cat file.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_error')">cat fantasma.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let fileContent = "";
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output, isError = false) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if (isError) result.style.color = "var(--accent)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'echo_overwrite':
+                    fileContent = "Dato A";
+                    appendTerm('echo "Dato A" > file.txt', "");
+                    break;
+                case 'echo_append':
+                    if (fileContent !== "") fileContent += "\n";
+                    fileContent += "Dato B";
+                    appendTerm('echo "Dato B" >> file.txt', "");
+                    break;
+                case 'date_append':
+                    if (fileContent !== "") fileContent += "\n";
+                    fileContent += "Mon Jul 27 20:05:15 AST 2026";
+                    appendTerm('date >> file.txt', "");
+                    break;
+                case 'cat_file':
+                    if (fileContent === "") {
+                        appendTerm("cat file.txt", "cat: file.txt: No such file or directory", true);
+                    } else {
+                        appendTerm("cat file.txt", fileContent);
+                    }
+                    break;
+                case 'cat_error':
+                    // Simulando el flujo Standard Error (canal 2)
+                    appendTerm("cat fantasma.txt", "cat: fantasma.txt: No such file or directory", true);
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. En la arquitectura de Linux, dispositivos de hardware como el teclado o el monitor son tratados lógicamente como:", opts: ["Programas binarios (.exe).", "Archivos/Ficheros ubicados generalmente en /dev.", "Procesos en segundo plano.", "Carpetas de sistema."], ans: 1, exp: "El principio 'Todo es un fichero' permite que enviar texto a una pantalla o guardarlo en un disco duro sea exactamente la misma operación interna." },
+            { q: "2. ¿Qué es el 'Standard Input' (stdin) o Canal 0?", opts: ["La salida del sistema hacia el monitor.", "Los mensajes de error del sistema.", "La entrada de datos que el comando espera recibir, la cual proviene por defecto de lo que tecleas en el teclado.", "La conexión de internet de entrada."], ans: 2, exp: "stdin es la boca por donde el comando se alimenta de datos. Si no le das un archivo, se queda esperando que escribas." },
+            { q: "3. ¿Qué código numérico le asigna el sistema al Canal de Salida Estándar (Standard Output)?", opts: ["0", "1", "2", "3"], ans: 1, exp: "0 = Input, 1 = Output (Pantalla), 2 = Error (Pantalla)." },
+            { q: "4. Estás tecleando dentro del comando 'cat' interactivo y el cursor sigue esperando que ingreses más texto. ¿Cómo finalizas la inserción y sales al prompt?", opts: ["Presionando la tecla Esc.", "Escribiendo 'exit'.", "Presionando Ctrl + C.", "Presionando Ctrl + D (EOF)."], ans: 3, exp: "Ctrl + D envía la señal 'End Of File' (Fin de Archivo), diciéndole al stdin que ya no vas a escribir nada más." },
+            { q: "5. ¿Qué realiza el comando 'tr' (translate) cuando se ejecuta?", opts: ["Traduce palabras al inglés usando repositorios.", "Toma un flujo de datos desde la entrada estándar y sustituye carácter por carácter (ej. cambiar todas las letras 'a' por 'o').", "Transfiere archivos de un servidor a otro.", "Transforma un directorio en un archivo comprimido."], ans: 1, exp: "'tr' (Translate) es un comando de filtrado que altera el flujo de texto que pasa por él." },
+            { q: "6. Si ejecutas 'date > fecha.txt' en un archivo que YA contiene el texto 'Hola Mundo', ¿cuál será el contenido final del archivo?", opts: ["Hola Mundo\n[Fecha actual]", "Lanzará un error de archivo ocupado.", "Quedará vacío.", "Únicamente contendrá la [Fecha actual] generada por el comando, destruyéndose el 'Hola Mundo' previo."], ans: 3, exp: "El operador simple '>' vacía por completo el archivo destino antes de inyectar la nueva información (Sobrescritura destructiva)." },
+            { q: "7. Estás configurando un archivo de logs (registros). Quieres enviar el mensaje 'Error de red' al archivo sin borrar los registros de los días anteriores. ¿Qué sintaxis usas?", opts: ["echo 'Error de red' < log.txt", "echo 'Error de red' > log.txt", "echo 'Error de red' >> log.txt", "echo 'Error de red' = log.txt"], ans: 2, exp: "El doble operador '>>' abre el archivo, se dirige a la última línea en blanco y adjunta el texto ahí (Append mode)." },
+            { q: "8. ¿Es posible redirigir la salida del comando 'cat' (ej. el contenido de /etc/passwd) hacia un archivo de texto creado por ti?", opts: ["No, 'cat' solo puede imprimir en la pantalla.", "Sí, utilizando la sintaxis: cat /etc/passwd > usuarios_backup.txt", "Sí, pero se requiere el comando copy.", "No, requiere permisos de escritura en el Kernel."], ans: 1, exp: "La salida estándar (canal 1) de ABSOLUTAMENTE cualquier comando de lectura puede ser capturada y redirigida con '>' o '>>'." },
+            { q: "9. Ejecutas 'cat fichero_que_no_existe.txt'. El sistema imprime 'No such file or directory' en tu pantalla. Técnicamente, ¿por cuál canal viajó ese mensaje?", opts: ["Standard Input (0)", "Standard Output (1)", "Standard Error (2)", "Standard Log (3)"], ans: 2, exp: "Aunque lo ves en la misma pantalla, los errores viajan por un conducto separado (Canal 2), lo que permite a los administradores redirigir solo los errores a archivos especiales (ej. usando 2> errores.log)." },
+            { q: "10. ¿Qué sucederá si ejecutas 'echo 'Prueba' > f1.txt' y resulta que el archivo 'f1.txt' NO existe todavía en la carpeta?", opts: ["El comando falla diciendo que no encuentra el destino.", "El sistema te pide crear el archivo primero con touch.", "El operador de redirección (>) crea el archivo automáticamente de la nada y le inyecta el texto.", "El texto 'Prueba' se imprime en la consola."], ans: 2, exp: "La redirección de salida tiene la capacidad implícita de construir el archivo destino si este no existiese previamente." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux VIII - TAB, History y Sesiones</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#tab">1. Autocompletado (TAB)</a></li>
+                <li><a href="#history">2. Historial de Comandos</a></li>
+                <li><a href="#sesiones">3. Consolas Virtuales (TTY)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos VIII: <span>Productividad y Consolas TTY</span></h1>
+            <p>Descubre los atajos de teclado esenciales para trabajar más rápido en la terminal, cómo invocar comandos antiguos sin tener que volver a escribirlos y el potente manejo de múltiples sesiones (consolas virtuales) independientes en Linux.</p>
+        </section>
+
+        <!-- SECCIÓN 1: Autocompletado -->
+        <section class="card animate-on-scroll" id="tab">
+            <h2>01. Autocompletado (La tecla TAB)</h2>
+            <p>En lugar de escribir rutas absolutas largas y tediosas como <code>/var/log/apache2/</code>, puedes utilizar la tecla de tabulación (<strong>TAB ↹</strong>) para que Linux termine de escribir las palabras por ti.</p>
+
+            <h3>Comportamiento del TAB</h3>
+            <ul>
+                <li><strong>Un toque (Single TAB):</strong> Si escribes el comienzo de un archivo, carpeta o comando y hay <em>solo una coincidencia</em>, el sistema completa el nombre automáticamente.</li>
+                <li><strong>Sonido de Alerta (Bip):</strong> Si hay <em>más de una coincidencia</em> (ej. empiezas con "D", y existen "Descargas" y "Documentos"), presionar TAB no hará nada y emitirá un sonido porque el sistema no sabe cuál de los dos quieres.</li>
+                <li><strong>Doble toque (Double TAB):</strong> Si presionas TAB dos veces rápidamente cuando hay un conflicto, el sistema desplegará una lista mostrando <em>todas las opciones posibles</em> que coinciden con lo que has escrito.</li>
+            </ul>
+
+            <div class="highlight-box">
+                <strong>Consejo Ninja:</strong> El autocompletado también funciona para <strong>comandos</strong>. Si escribes <code>mk</code> y presionas TAB dos veces, la terminal te listará comandos como <code>mkdir</code>, <code>mkfs</code>, etc.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: History -->
+        <section class="card animate-on-scroll" id="history">
+            <h2>02. Historial de Comandos (`history`)</h2>
+            <p>El shell guarda un registro cronológico de absolutamente todo lo que escribes. Esto te salva de tener que volver a escribir comandos largos o complejos.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Muestra el listado completo de todos los comandos almacenados</span><br>
+<span class="code-cmd">history</span><br><br>
+<span class="code-comment"># Muestra únicamente los últimos 5 comandos ejecutados</span><br>
+<span class="code-cmd">history</span> 5</code>
+            </div>
+
+            <h3>Invocación Rápida con el signo de Exclamación (`!`)</h3>
+            <p>Puedes ejecutar elementos del historial inmediatamente usando su número de registro o atajos especiales:</p>
+            <ul>
+                <li><code><span class="code-cmd">!!</span></code> : Re-ejecuta exactamente el <strong>último comando</strong> (Muy útil cuando olvidas poner <code>sudo</code> antes de un comando largo).</li>
+                <li><code><span class="code-cmd">!299</span></code> : Ejecuta el comando que ocupa la posición <strong>número 299</strong> en el historial.</li>
+            </ul>
+
+            <h3>Eliminar entradas del Historial</h3>
+            <p>Si escribiste por error una contraseña en la consola y quedó registrada, puedes borrar esa línea específica utilizando la bandera de borrado (Delete):</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Borra la línea 481 del historial de forma permanente</span><br>
+<span class="code-cmd">history</span> -d 481</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: Consolas Virtuales -->
+        <section class="card animate-on-scroll" id="sesiones">
+            <h2>03. Consolas Virtuales (TTY) y Sesiones</h2>
+            <p>Linux es un sistema verdaderamente <em>multiusuario</em>. Permite que múltiples usuarios estén conectados trabajando en la misma máquina física, al mismo tiempo, sin interferir entre sí.</p>
+            
+            <p>Más allá de tener múltiples "ventanas" abiertas en el entorno gráfico (GNOME), Linux posee <strong>Consolas Virtuales (TTYs)</strong> ocultas que corren en modo texto puro (sin interfaz gráfica).</p>
+
+            <h3>Atajos de Teclado (Consolas TTY)</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Atajo de Teclado</th>
+                            <th>Entorno / Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Ctrl + Alt + F3</strong><br><em>(Hasta F6)</em></td>
+                            <td>Accede a consolas virtuales de texto puro (TTY3, TTY4, etc.). Aquí puedes loguearte con otros usuarios (como Root) de manera completamente independiente al escritorio.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ctrl + Alt + F2</strong><br><em>(O F1/F7 según la distro)</em></td>
+                            <td>Te regresa inmediatamente a tu sesión gráfica principal (Escritorio GNOME). Nada de lo que se ejecutaba en la TTY3 se detiene.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="highlight-box warning">
+                Para auditar y ver quién está conectado en todas estas consolas fantasmas simultáneamente, puedes usar el comando <code><strong>who</strong></code>.
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada</h2>
+            <p>Experimenta interactuando con el comando de historia y su invocación rápida.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Historial iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('history_5')">history 5</button>
+                    <button class="btn-term" onclick="runSimCommand('double_bang')">!!</button>
+                    <button class="btn-term" onclick="runSimCommand('bang_45')">!45</button>
+                    <button class="btn-term" onclick="runSimCommand('who')">who</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let lastCommand = "clear";
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'history_5':
+                    appendTerm("history 5", "   45  cat /etc/passwd\n   46  pwd\n   47  ls -l /tmp\n   48  clear\n   49  history 5");
+                    lastCommand = "history 5";
+                    break;
+                case 'double_bang':
+                    appendTerm("!!", `Ejecutando: ${lastCommand}\n[Salida del comando...]`);
+                    break;
+                case 'bang_45':
+                    appendTerm("!45", "Ejecutando: cat /etc/passwd\nroot:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n...");
+                    lastCommand = "cat /etc/passwd";
+                    break;
+                case 'who':
+                    appendTerm("who", "usuario   tty2         2026-07-27 10:15 (Entorno Gráfico)\nroot      tty3         2026-07-27 11:00 (Consola Virtual 3)\nusuario   tty4         2026-07-27 11:30 (Consola Virtual 4)");
+                    lastCommand = "who";
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    lastCommand = "clear";
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Estás escribiendo el comando 'cd /usr/sha' y deseas autocompletarlo a '/usr/share'. ¿Qué tecla debes presionar?", opts: ["Enter", "Ctrl", "TAB (Tabulación)", "Shift"], ans: 2, exp: "La tecla TAB es el estándar universal en las consolas Linux/Unix para autocompletar rutas y nombres de comandos." },
+            { q: "2. Si presionas la tecla TAB una vez, y la consola emite un sonido (bip) pero no autocompleta la palabra, ¿cuál es la razón?", opts: ["El teclado está desconectado.", "El sistema se ha colgado.", "Existen dos o más archivos/carpetas que comienzan con las mismas letras, por lo que el sistema no sabe cuál de todos quieres.", "No tienes privilegios de Root."], ans: 2, exp: "Cuando hay ambigüedad (ej. Documentos y Descargas), el sistema espera que introduzcas más letras para poder diferenciar." },
+            { q: "3. ¿Qué sucede si presionas la tecla TAB dos veces rápidamente (Doble TAB)?", opts: ["El sistema se reinicia.", "La terminal despliega una lista completa con todas las opciones posibles que coinciden con las letras que has escrito.", "Se borra la línea de comando actual.", "El comando se ejecuta automáticamente en segundo plano."], ans: 1, exp: "El doble TAB es invaluable para ver las opciones disponibles sin tener que ejecutar un comando como 'ls' antes." },
+            { q: "4. ¿Para qué sirve el comando 'history'?", opts: ["Para borrar la memoria del sistema.", "Para listar de forma cronológica y numerada los comandos que se han ejecutado previamente en el shell.", "Para ver la fecha y hora actual.", "Para buscar archivos antiguos en el disco."], ans: 1, exp: "History guarda tu flujo de trabajo, lo cual es muy útil para recuperar comandos largos o revisar auditorías de sesiones pasadas." },
+            { q: "5. ¿Qué resultado produce ejecutar los caracteres '!!' (Doble cierre de admiración) en la terminal?", opts: ["Muestra un mensaje de advertencia.", "Cambia al usuario Root.", "Re-ejecuta inmediatamente el último comando del historial.", "Cancela el proceso actual."], ans: 2, exp: "Es el atajo más rápido para repetir la acción anterior (ej. si olvidaste un 'sudo', escribes 'sudo !!')." },
+            { q: "6. Según el listado del historial, el comando 'clear' tiene asignado el número 299. ¿Cómo puedes invocarlo directamente usando un atajo?", opts: ["run 299", "execute 299", "!!299", "!299"], ans: 3, exp: "El símbolo de admiración seguido de un número invoca exactamente ese registro de la tabla del historial." },
+            { q: "7. Introdujiste tu contraseña accidentalmente en texto plano y quedó guardada en la línea 481 de tu historial. ¿Cómo eliminas ESE registro específico?", opts: ["history -delete 481", "history -d 481", "history -clear", "rm history 481"], ans: 1, exp: "La bandera '-d' (Delete) seguida del número erradica esa línea de la memoria sin afectar al resto del historial." },
+            { q: "8. ¿Qué sucede al presionar el atajo de teclado 'Ctrl + Alt + F3' (o F4, F5) en un entorno de escritorio Linux (GNOME)?", opts: ["Se apaga la pantalla.", "Sales del entorno gráfico y te sumerges en una Consola Virtual (TTY) basada exclusivamente en caracteres (texto puro).", "Cierra todos los programas abiertos.", "Toma una captura de pantalla."], ans: 1, exp: "Linux posee terminales subyacentes nativas (TTY) que siempre están corriendo en paralelo al entorno gráfico de ventanas." },
+            { q: "9. Has entrado a la Consola Virtual (TTY3) usando Ctrl+Alt+F3 para hacer pruebas como Root. ¿Cómo regresas a tu sesión gráfica original intacta?", opts: ["Reiniciando la máquina entera.", "Usando Ctrl + Alt + F2 (o F1/F7 dependiendo de la distribución).", "Cerrando sesión (exit).", "Escribiendo 'gui'."], ans: 1, exp: "El entorno gráfico (X11 / Wayland) suele vivir en la consola virtual TTY1 o TTY2 (o TTY7 en sistemas clásicos)." },
+            { q: "10. Tienes una sesión gráfica, más otras dos sesiones abiertas en consolas virtuales (TTY3 y TTY4). ¿Qué comando revela todas estas sesiones concurrentes de forma consolidada?", opts: ["whoami", "sessions", "ls", "who"], ans: 3, exp: "Mientras 'whoami' te dice tu propio usuario activo, 'who' lista absolutamente a todos los usuarios conectados físicamente o por red al sistema." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
