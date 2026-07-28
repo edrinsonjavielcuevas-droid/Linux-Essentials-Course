@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXVI - Variables de Entorno</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#concepto">1. ¿Qué son las Variables?</a></li>
+                <li><a href="#auditoria">2. Inspeccionar el Entorno</a></li>
+                <li><a href="#operador">3. El Operador Dólar ($)</a></li>
+                <li><a href="#claves">4. Variables Críticas ($PATH)</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXVI: <span>Variables de Entorno</span></h1>
+            <p>Descubre el ADN de tu sistema operativo. Aprende qué son las variables globales, cómo Linux sabe dónde encontrar los programas que tecleas y cómo interactuar con el entorno dinámico de la consola.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTO -->
+        <section class="card animate-on-scroll" id="concepto">
+            <h2>01. ¿Qué son las Variables en Linux?</h2>
+            <p>Las variables son "cajas" de memoria que guardan información dinámica. En Linux, estas cajas configuran cómo se comporta el sistema, cómo lucen las terminales y qué rutas están disponibles para el usuario.</p>
+            
+            <p>Por convención estricta en el mundo Unix, <strong>todas las variables de entorno se escriben en letras MAYÚSCULAS</strong>. (Ej: <code>HOME</code>, <code>USER</code>).</p>
+
+            <ul>
+                <li><strong>Variables de Entorno (Environment):</strong> Son globales. Afectan a todo el sistema y a las aplicaciones que corren en él.</li>
+                <li><strong>Variables de Shell:</strong> Son locales. Afectan únicamente a la ventana o sesión de consola (bash) en la que estás escribiendo.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 2: AUDITORÍA -->
+        <section class="card animate-on-scroll" id="auditoria">
+            <h2>02. Inspeccionando el Entorno (`printenv` y `set`)</h2>
+            <p>Para descubrir qué variables existen actualmente en tu sistema, existen dos comandos de auditoría masiva:</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Imprime todas las variables GLOBALES de entorno (Environment)</span><br>
+<span class="code-cmd">printenv</span> | <span class="code-cmd">less</span><br><br>
+<span class="code-comment"># Imprime un listado masivo que incluye las globales y las locales de SHELL</span><br>
+<span class="code-cmd">set</span> | <span class="code-cmd">less</span></code>
+            </div>
+            <p>Al ejecutar esto, verás cientos de líneas con el formato <code>VARIABLE=VALOR</code>.</p>
+        </section>
+
+        <!-- SECCIÓN 3: OPERADOR $ -->
+        <section class="card animate-on-scroll" id="operador">
+            <h2>03. El Operador Dólar (`$`)</h2>
+            <p>Si quieres ver el contenido de una sola caja (variable), no puedes simplemente imprimir su nombre, porque Linux lo tratará como texto plano.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Incorrecto: Imprime la palabra literal "USER"</span><br>
+<span class="code-cmd">echo</span> USER<br><br>
+<span class="code-comment"># Correcto: El signo '$' "abre la caja" y extrae el valor que está adentro.</span><br>
+<span class="code-cmd">echo</span> $USER<br>
+<span class="code-comment">> usuario</span></code>
+            </div>
+
+            <div class="highlight-box">
+                Las variables pueden usarse combinadas con comandos. Por ejemplo: <code>cd $HOME</code> le dice a Linux: "cambia de directorio hacia el valor que esté guardado dentro de la caja HOME".
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: VARIABLES CRÍTICAS -->
+        <section class="card animate-on-scroll" id="claves">
+            <h2>04. Variables Críticas del Sistema</h2>
+            <p>Existen decenas de variables, pero estas son las fundamentales para cualquier administrador:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Variable</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>$USER</code></td>
+                            <td>El nombre del usuario actualmente logueado en la sesión.</td>
+                        </tr>
+                        <tr>
+                            <td><code>$PWD</code></td>
+                            <td>(Print Working Directory) La ruta exacta de la carpeta en la que te encuentras parado en ese momento. Es una variable dinámica.</td>
+                        </tr>
+                        <tr>
+                            <td><code>$HOME</code></td>
+                            <td>La ruta permanente de la carpeta personal del usuario (Ej: <code>/home/usuario</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>$SHELL</code></td>
+                            <td>La ruta del intérprete de comandos que estás usando (Ej: <code>/bin/bash</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>$PS1</code></td>
+                            <td>Define el formato visual y los colores de tu prompt (la línea que dice <code>usuario@linux:~$</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><code>$PATH</code></td>
+                            <td><strong>¡La más importante!</strong> Es una lista de directorios separados por dos puntos (<code>:</code>). Cuando tecleas un comando (como <code>ls</code>), Linux corre a buscar ese programa dentro de cada carpeta listada en el <code>$PATH</code>. Si el programa no está allí, arroja el error <em>"command not found"</em>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Juega con el operador de extracción <code>$</code> y descubre cómo está configurado este entorno virtual consultando las variables del sistema.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Variables iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('echo_fail')">echo USER</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_user')">echo $USER</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_home')">echo $HOME</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_shell')">echo $SHELL</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_path')">echo $PATH</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'echo_fail':
+                    appendTerm("echo USER", "USER");
+                    break;
+                case 'echo_user':
+                    appendTerm("echo $USER", "usuario");
+                    break;
+                case 'echo_home':
+                    appendTerm("echo $HOME", "/home/usuario");
+                    break;
+                case 'echo_shell':
+                    appendTerm("echo $SHELL", "/bin/bash");
+                    break;
+                case 'echo_path':
+                    appendTerm("echo $PATH", "/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. En el mundo de Linux y Unix, ¿cuál es la convención estándar obligatoria al momento de nombrar variables de entorno?", opts: ["Deben empezar con números.", "Deben escribirse siempre en letras minúsculas.", "Deben escribirse siempre en letras MAYÚSCULAS.", "Deben estar entre comillas."], ans: 2, exp: "Las mayúsculas (como HOME o PATH) son el estándar para identificar visualmente que estamos tratando con variables globales y no con nombres de scripts o archivos." },
+            { q: "2. ¿Qué comando imprime en pantalla una lista masiva de absolutamente TODAS las variables globales de Entorno (Environment)?", opts: ["variables -all", "show-env", "env-list", "printenv"], ans: 3, exp: "printenv (Print Environment) es la herramienta de auditoría por defecto. 'set' es similar pero incluye también las variables locales de la Shell." },
+            { q: "3. Ejecutas el comando 'echo PATH' (sin símbolos). ¿Cuál será el resultado impreso en la terminal?", opts: ["Dará un error de comando no encontrado.", "Imprimirá la palabra literal 'PATH'.", "Imprimirá la lista de directorios del sistema.", "Imprimirá tu directorio actual."], ans: 1, exp: "Para Linux, si no hay prefijo especial, cualquier palabra enviada al comando 'echo' es simple texto." },
+            { q: "4. ¿Qué operador debes colocar antes del nombre de una variable para 'abrir la caja' y extraer su valor interno?", opts: ["El signo de exclamación (!)", "El signo de porcentaje (%)", "El signo de Dólar ($)", "El asterisco (*)"], ans: 2, exp: "El '$' le advierte al intérprete de comandos (Bash): 'Lo que viene a continuación no es una palabra, es una variable, devuélveme lo que tiene dentro'." },
+            { q: "5. ¿Cuál es la diferencia técnica entre la variable '$HOME' y la variable '$PWD'?", opts: ["Son exactamente lo mismo.", "$PWD es tu directorio personal permanente; $HOME es una variable de red.", "$HOME es la ruta fija de la carpeta personal de tu usuario; $PWD cambia constantemente dependiendo del directorio en el que estés parado (Print Working Directory).", "$HOME es solo para el root."], ans: 2, exp: "$PWD es volátil y se actualiza cada vez que usas 'cd'. $HOME es tu ancla fija en el sistema." },
+            { q: "6. Estás haciendo pruebas estéticas en tu consola y quieres cambiar los colores o el texto que aparece justo antes de escribir comandos (ej. usuario@servidor:~$). ¿Qué variable administra este elemento?", opts: ["$DISPLAY", "$TERM", "$COLOR", "$PS1"], ans: 3, exp: "La variable $PS1 (Prompt String 1) contiene la compleja cadena de caracteres que dibuja tu línea de comandos." },
+            { q: "7. ¿Por qué la variable '$PATH' es considerada la más crítica del sistema operativo?", opts: ["Porque define la contraseña del usuario.", "Porque le dice a Linux en qué carpetas específicas debe buscar los programas cada vez que tú tecleas un comando (como 'ls' o 'cat').", "Porque administra la memoria RAM.", "Porque guarda el historial de comandos."], ans: 1, exp: "Si rompes tu variable $PATH borrando su contenido, la terminal no sabrá dónde están instalados los programas y dejará de funcionar casi todo." },
+            { q: "8. Al hacer un 'echo $PATH', ves una salida como '/usr/bin:/bin:/usr/local/bin'. ¿Qué carácter utiliza Linux para separar las diferentes carpetas dentro de esta variable?", opts: ["Un punto y coma (;)", "Un espacio ( )", "Dos puntos (:)", "Una barra diagonal (/)"], ans: 2, exp: "Los dos puntos (:) actúan como el delimitador oficial de la lista de rutas en el entorno Unix." },
+            { q: "9. Imprimes la variable '$SHELL' y el resultado es '/bin/bash'. ¿Qué te indica esta información?", opts: ["Que estás usando un sistema operativo Windows.", "Que tu intérprete de comandos actual es el programa 'Bash', ubicado en la carpeta /bin.", "Que tienes una actualización pendiente.", "Que el sistema está dañado."], ans: 1, exp: "La variable $SHELL te confirma cuál motor (Bash, Zsh, Sh, etc.) está procesando las instrucciones que escribes en la terminal." },
+            { q: "10. ¿Es posible utilizar una variable de entorno como argumento o ruta dentro de otro comando (por ejemplo, escribir 'cd $HOME')?", opts: ["No, las variables solo se pueden usar con el comando echo.", "Sí, el sistema sustituirá silenciosamente la variable '$HOME' por su valor real (ej. /home/usuario) y luego ejecutará el comando 'cd' hacia esa ruta.", "Solo si tienes permisos de Administrador (Root).", "Sí, pero requiere comillas dobles."], ans: 1, exp: "Esta es la base de la automatización en Linux: usar variables para que los scripts naveguen o actúen dinámicamente según quién los ejecute." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXIX - Localizar Ficheros (LOCATE y FIND)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#locate">1. Búsqueda Rápida (locate)</a></li>
+                <li><a href="#updatedb">2. La Base de Datos</a></li>
+                <li><a href="#find">3. Búsqueda Profunda (find)</a></li>
+                <li><a href="#find-options">4. Filtrado con find</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXIX: <span>Buscadores (LOCATE y FIND)</span></h1>
+            <p>Aprende a rastrear tu sistema operativo. Descubre las diferencias arquitectónicas entre una búsqueda indexada veloz y un escaneo en vivo del disco duro para encontrar ese archivo perdido.</p>
+        </section>
+
+        <!-- SECCIÓN 1: LOCATE -->
+        <section class="card animate-on-scroll" id="locate">
+            <h2>01. La Búsqueda Indexada (`locate`)</h2>
+            <p>El comando <code>locate</code> es increíblemente veloz. La razón de su rapidez es que <strong>no busca en tu disco duro real</strong>. En cambio, busca dentro de una tabla de texto gigante (una base de datos) que Linux mantiene internamente.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Busca la palabra "java" en todos los rincones del sistema indexado</span><br>
+<span class="code-cmd">locate</span> java</code>
+            </div>
+
+            <h3>El Filro Basename (-b)</h3>
+            <p>Si escribes <code>locate java</code>, también te traerá archivos que se llamen "foto.png" si por casualidad están dentro de una carpeta llamada "java". Para forzar a que busque <strong>exclusivamente en el nombre del archivo final</strong>, usamos la bandera <code>-b</code> (Basename).</p>
+            <div class="code-block">
+                <code><span class="code-cmd">locate</span> -b java</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: UPDATEDB -->
+        <section class="card animate-on-scroll" id="updatedb">
+            <h2>02. El Problema de la Base de Datos</h2>
+            <div class="highlight-box warning">
+                <strong>¿El archivo no aparece?</strong> Si acabas de crear un archivo y utilizas <code>locate</code>, no lo encontrará. Esto se debe a que la base de datos de Linux usualmente se actualiza de forma automática solo una vez al día (mediante un proceso cron).
+            </div>
+
+            <p>Para forzar al sistema a que escanee todo el disco duro y actualice su índice en este preciso instante, los administradores ejecutan:</p>
+            <div class="code-block">
+                <code><span class="code-cmd">sudo updatedb</span></code>
+            </div>
+            <p><em>(Tras ejecutarlo y esperar a que termine, <code>locate</code> ya será capaz de encontrar tus archivos nuevos).</em></p>
+        </section>
+
+        <!-- SECCIÓN 3: FIND -->
+        <section class="card animate-on-scroll" id="find">
+            <h2>03. La Búsqueda Profunda y Viva (`find`)</h2>
+            <p>A diferencia de su compañero rápido, <code>find</code> es un explorador en tiempo real. Va carpeta por carpeta leyendo el disco duro en ese mismo segundo. Es más lento, pero es infalible y muchísimo más preciso.</p>
+
+            <h3>Sintaxis Obligatoria</h3>
+            <p>Para usar <code>find</code>, debes decirle <strong>dónde empezar a buscar</strong>.</p>
+            <ul>
+                <li><code><span class="code-cmd">find .</span></code> : El punto (<code>.</code>) significa "Empieza a buscar desde esta carpeta hacia abajo". Es lo más recomendado.</li>
+                <li><code><span class="code-cmd">find /</span></code> : La barra (<code>/</code>) significa "Empieza desde la raíz del sistema". Esto escaneará todo el disco duro, tardará mucho y lanzará cientos de errores de "Permiso denegado".</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4: FIND OPTIONS -->
+        <section class="card animate-on-scroll" id="find-options">
+            <h2>04. Opciones de Filtrado en `find`</h2>
+            
+            <h3>Búsqueda por Nombre (-name)</h3>
+            <p>El filtro más común. Para usar comodines (como el asterisco <code>*</code>), <strong>debes usar comillas dobles</strong> para que la consola no se confunda.</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Busca todos los archivos que terminen en .txt desde la carpeta actual hacia abajo</span><br>
+<span class="code-cmd">find</span> . -name "*.txt"</code>
+            </div>
+
+            <h3>Búsqueda Invertida (-not)</h3>
+            <p>Puedes pedirle a Linux que te traiga absolutamente todos los archivos, <em>excepto</em> los que cumplan un patrón.</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Busca todos los archivos que NO contengan "conf" en su nombre</span><br>
+<span class="code-cmd">find</span> . -not -name "*conf*"</code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Compara la salida silenciosa de la actualización de la base de datos con las búsquedas vivas de <code>find</code>.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Búsqueda iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('locate_cmd')">locate config</button>
+                    <button class="btn-term" onclick="runSimCommand('updatedb_cmd')">sudo updatedb</button>
+                    <button class="btn-term" onclick="runSimCommand('find_name')">find . -name "*.txt"</button>
+                    <button class="btn-term" onclick="runSimCommand('find_root')">find / -name "secreto"</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output, isError=false) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'locate_cmd':
+                    appendTerm("locate config", "/etc/ssh/ssh_config\n/etc/adduser.conf\n/home/usuario/.config");
+                    break;
+                case 'updatedb_cmd':
+                    appendTerm("sudo updatedb", "[sudo] password for usuario:\n<span style='color:var(--text-muted)'>* (indexando sistema de ficheros...) *</span>");
+                    break;
+                case 'find_name':
+                    appendTerm("find . -name \"*.txt\"", "./documentos/notas.txt\n./leame.txt\n./proyectos/log.txt");
+                    break;
+                case 'find_root':
+                    appendTerm("find / -name \"secreto\"", "find: '/root': <span style='color:var(--accent)'>Permission denied</span>\nfind: '/etc/ssl/private': <span style='color:var(--accent)'>Permission denied</span>\n/var/backups/secreto\nfind: '/var/log/apache2': <span style='color:var(--accent)'>Permission denied</span>");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Por qué el comando 'locate' es considerablemente más rápido que el comando 'find'?", opts: ["Porque locate usa varios núcleos del procesador.", "Porque locate NO busca en tu disco duro real; consulta un archivo de base de datos pre-indexado.", "Porque locate ignora las carpetas ocultas.", "Porque es un comando nativo del Kernel."], ans: 1, exp: "locate es veloz porque solo lee un simple archivo de texto (la base de datos mlocate.db) en lugar de recorrer mecánicamente las rutas de tu disco." },
+            { q: "2. Creaste un archivo llamado 'factura.pdf' hace 5 minutos. Usas 'locate factura.pdf' y la consola no devuelve nada. ¿Cuál es el problema?", opts: ["El archivo se creó corrupto.", "A olvidaste poner el asterisco.", "La base de datos de locate aún no se ha actualizado para incluir tu nuevo archivo.", "locate no lee PDFs."], ans: 2, exp: "El gran defecto de locate es que es 'ciego' a los cambios recientes hasta que se corra su proceso de actualización." },
+            { q: "3. ¿Qué comando utilizan los administradores para forzar al sistema a escanear todo el disco duro y actualizar la base de datos de 'locate' en ese preciso instante?", opts: ["locate -update", "sudo updatedb", "refresh-locate", "find -update"], ans: 1, exp: "updatedb (Update DataBase) realiza un barrido masivo. Usualmente Linux lo ejecuta por sí solo a las 3:00 AM cada día mediante un cronjob." },
+            { q: "4. Estás buscando un archivo y ejecutas 'locate -b java'. ¿Qué función cumple la bandera '-b' (basename)?", opts: ["Busca en modo Binario.", "Fuerza a la herramienta a buscar la palabra 'java' EXCLUSIVAMENTE en el nombre final del archivo, ignorando si la palabra estaba en el nombre de las carpetas superiores.", "Borra los archivos que encuentre.", "Busca en segundo plano (Background)."], ans: 1, exp: "Sin -b, locate te traería un archivo llamado 'foto.png' si está ubicado dentro de una ruta como '/home/java/foto.png', lo cual ensucia tus resultados." },
+            { q: "5. A diferencia de locate, la sintaxis del comando 'find' exige que le digas dónde comenzar a buscar. ¿Qué significa el punto (.) en 'find . -name archivo'?", opts: ["Que busque en todo el disco.", "Que busque archivos ocultos.", "Le ordena a find comenzar a escanear en tiempo real desde el 'Directorio Actual' hacia abajo.", "Es un error de sintaxis."], ans: 2, exp: "El punto es tu mejor amigo para limitar la búsqueda y no saturar tu servidor." },
+            { q: "6. Eres un usuario estándar en un servidor. ¿Por qué es una mala práctica ejecutar 'find / -name logs'?", opts: ["Porque borrará los logs.", "Porque al iniciar la búsqueda en la Raíz (/), find escaneará agresivamente el disco duro entero, ralentizando el servidor y llenando tu pantalla de errores de 'Permiso Denegado' al chocar con las carpetas privadas del sistema.", "Porque la barra diagonal es ilegal.", "Porque no funciona en Linux."], ans: 1, exp: "Salvo casos de extrema necesidad (o siendo usuario Root), siempre debes acotar las búsquedas de find al directorio más cercano posible." },
+            { q: "7. Estás buscando todos los archivos de configuración usando un comodín: find . -name \"*.conf\" . ¿Por qué es muy importante encerrar el patrón entre comillas dobles?", opts: ["Para que el comando se vea profesional.", "Porque si no pones comillas, la consola (bash) intentará resolver el asterisco antes de enviarlo a find, lo cual corromperá el formato de la búsqueda.", "Para ignorar mayúsculas.", "Porque find no acepta comodines."], ans: 1, exp: "Las comillas 'protegen' el texto. Le dicen a bash: 'No toques este asterisco, entrégaselo tal cual a find para que él haga el trabajo'." },
+            { q: "8. Tienes un directorio muy sucio y quieres encontrar todos los archivos, EXCEPTO aquellos que tengan la palabra 'backup'. ¿Qué modificador lógico usas en find?", opts: ["find . -ignore -name backup", "find . -not -name \"*backup*\"", "find . -except backup", "find . --remove backup"], ans: 1, exp: "El modificador -not invierte la lógica de la evaluación siguiente, actuando como un filtro excluyente poderoso." },
+            { q: "9. Si estuvieras trabajando en un sistema Unix/Linux extremadamente viejo (versiones de hace décadas), ¿qué modificador debías colocar al final del comando find para que no se ejecutara en silencio?", opts: ["-show", "-display", "-print", "-echo"], ans: 2, exp: "En la antigüedad, find hacía su trabajo y se quedaba callado. Tenías que pedirle explícitamente '-print' para que volcara los resultados al Standard Output. Hoy en día es el comportamiento por defecto." },
+            { q: "10. ¿Cuál es el combo clásico de administrador para SABER CUÁNTOS archivos de log (.log) tienes en tu estructura de carpetas actual, utilizando tuberías?", opts: ["locate *.log > count", "find . -name \"*.log\" | wc -l", "find . -count \"*.log\"", "ls *.log | locate"], ans: 1, exp: "El pipeline toma las líneas que escupe el explorador vivo (find) y se las entrega al contador estadístico (wc -l)." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

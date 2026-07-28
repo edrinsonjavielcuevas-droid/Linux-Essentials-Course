@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXI - KILL y JOBS</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#kill">1. Señales y el comando KILL</a></li>
+                <li><a href="#background">2. Procesos en Segundo Plano</a></li>
+                <li><a href="#jobs">3. Trabajos y Foreground</a></li>
+                <li><a href="#combo">4. Background + Redirección</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXI: <span>Cierre de Procesos y Background Jobs</span></h1>
+            <p>Aprende a comunicarte con los procesos enviándoles señales, a forzar el cierre de aplicaciones congeladas y a liberar tu terminal enviando tareas pesadas a ejecutarse en segundo plano.</p>
+        </section>
+
+        <!-- SECCIÓN 1: KILL -->
+        <section class="card animate-on-scroll" id="kill">
+            <h2>01. Señales de Sistema (`kill`)</h2>
+            <p>Aunque su nombre lo hace sonar como un simple "asesino de procesos", el comando <code>kill</code> en realidad sirve para enviar <strong>Señales</strong> (Signals) a los procesos en ejecución. Puedes ver la lista de las decenas de señales soportadas ejecutando <code>kill -l</code>.</p>
+
+            <h3>Las dos señales maestras</h3>
+            <ul>
+                <li><strong>-15 (SIGTERM):</strong> Es la señal por defecto. Le pide "amablemente" al programa que se cierre. El proceso guarda sus datos, limpia su memoria y se apaga ordenadamente.</li>
+                <li><strong>-9 (SIGKILL):</strong> Es el cierre forzoso. Si un programa se colgó y no responde al -15, el -9 obliga al Kernel a destruir el proceso inmediatamente, sin dejar que guarde nada.</li>
+            </ul>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Envía una señal de cierre normal al proceso con PID 6759</span><br>
+<span class="code-cmd">kill</span> -15 6759<br><br>
+<span class="code-comment"># Destruye agresivamente el proceso 6765</span><br>
+<span class="code-cmd">kill</span> -9 6765</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: BACKGROUND -->
+        <section class="card animate-on-scroll" id="background">
+            <h2>02. Procesos en Segundo Plano (Background)</h2>
+            <p>Si ejecutas un comando que tarda horas (como comprimir un gran respaldo), tu terminal quedará bloqueada hasta que termine. Para evitar esto, puedes lanzar el comando en <strong>segundo plano</strong> (Background) colocando un ampersand <strong><code>&</code></strong> al final de la línea.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">sleep</span> 1000 &<br>
+<span class="code-comment">> [1] 6815</span></code>
+            </div>
+            <p>La terminal te devuelve el control instantáneamente y te imprime dos números: el ID de Trabajo local (Ej. <code>[1]</code>) y el PID real del sistema (Ej. <code>6815</code>).</p>
+        </section>
+
+        <!-- SECCIÓN 3: JOBS Y FG -->
+        <section class="card animate-on-scroll" id="jobs">
+            <h2>03. Gestión de Trabajos (`jobs` y `fg`)</h2>
+            <p>Para ver qué tareas enviaste al fondo en tu sesión actual, usas el comando <code>jobs</code>.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">jobs</span> -l<br>
+<span class="code-comment">> [1]+ 6815 Running                 sleep 1000 &</span></code>
+            </div>
+
+            <h3>Traer un proceso al frente (Foreground)</h3>
+            <p>Si quieres recuperar un proceso que enviaste al fondo para poder verlo o cancelarlo con Ctrl+C, debes usar el comando <code>fg</code> (Foreground) seguido de su número de Trabajo (no el PID).</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Trae el trabajo [1] a la terminal principal</span><br>
+<span class="code-cmd">fg</span> 1</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: EL COMBO PERFECTO -->
+        <section class="card animate-on-scroll" id="combo">
+            <h2>04. El Combo: Background + Redirección</h2>
+            <p>Hay un gran problema al enviar comandos al segundo plano (<code>&</code>): <strong>Si el comando imprime resultados o errores, ¡los arrojará en tu pantalla mientras intentas escribir otros comandos!</strong></p>
+
+            <div class="highlight-box">
+                La solución profesional es encapsular completamente el proceso. Redirige su salida normal a un archivo, sus errores a otro archivo (o a <code>/dev/null</code>), y finalmente mándalo al background.
+            </div>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Analiza el disco. Salida a tam_disco, errores a errores.txt, en segundo plano</span><br>
+<span class="code-cmd">du</span> -am / > /tmp/tam_disco 2> /tmp/errores.txt &</code>
+            </div>
+            <p>De esta manera el servidor trabajará pesadamente de fondo, de forma silenciosa, y podrás revisar los resultados en esos archivos al día siguiente.</p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Practica el envío de tareas al fondo, la revisión de trabajos activos y la destrucción de procesos problemáticos.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Trabajos y Señales iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('sleep_bg')">sleep 500 &</button>
+                    <button class="btn-term" onclick="runSimCommand('jobs_cmd')">jobs -l</button>
+                    <button class="btn-term" onclick="runSimCommand('fg_cmd')">fg 1</button>
+                    <button class="btn-term" onclick="runSimCommand('kill_cmd')">kill -9 8540</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let jobActive = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'sleep_bg':
+                    jobActive = true;
+                    appendTerm("sleep 500 &", "[1] 8540");
+                    break;
+                case 'jobs_cmd':
+                    if (jobActive) {
+                        appendTerm("jobs -l", "[1]+  8540 Running                 sleep 500 &");
+                    } else {
+                        appendTerm("jobs -l", ""); // No jobs
+                    }
+                    break;
+                case 'fg_cmd':
+                    if (jobActive) {
+                        appendTerm("fg 1", "sleep 500\n<span style='color:var(--accent)'>^C</span>");
+                        jobActive = false; // Simulated kill via Ctrl+C when brought to fg
+                    } else {
+                        appendTerm("fg 1", "bash: fg: job has terminated");
+                    }
+                    break;
+                case 'kill_cmd':
+                    if (jobActive) {
+                        appendTerm("kill -9 8540", "");
+                        jobActive = false;
+                        appendTerm("", "[1]+  Killed                  sleep 500 &");
+                    } else {
+                        appendTerm("kill -9 8540", "bash: kill: (8540) - No such process");
+                    }
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Técnicamente, ¿cuál es el propósito real del comando 'kill' en Linux?", opts: ["Solo sirve para borrar archivos.", "Su función verdadera es enviar 'Señales' a los procesos; la señal de matar es solo una de muchas.", "Cierra la sesión del usuario actual.", "Apaga el hardware del servidor."], ans: 1, exp: "El nombre es engañoso. 'kill' envía códigos de señal. Matar es la señal por defecto, pero puede enviar señales de pausa, reinicio o sincronización." },
+            { q: "2. Si un programa se queda congelado y no responde a la señal normal de cierre (SIGTERM -15). ¿Cuál es la señal de emergencia que obliga al Kernel a destruirlo inmediatamente?", opts: ["kill -0", "kill -force", "kill -9 (SIGKILL)", "kill -100"], ans: 2, exp: "La señal 9 (SIGKILL) es la opción nuclear. Cierra el proceso abruptamente, impidiéndole guardar datos o limpiar su caché." },
+            { q: "3. ¿Qué operador debes agregar al final de cualquier comando para que este se ejecute en segundo plano (Background)?", opts: ["El signo de porcentaje (%)", "El signo de exclamación (!)", "La palabra 'back'", "El ampersand (&)"], ans: 3, exp: "Colocar '&' instruye a la terminal a iniciar el programa y devolverte el prompt instantáneamente para que sigas trabajando." },
+            { q: "4. Si usas 'sleep 1000 &' y la consola te devuelve '[1] 6500', ¿qué significan esos dos números?", opts: ["[1] es el orden de llegada, 6500 son los megabytes de RAM usados.", "[1] es el ID de Trabajo (Job) de tu sesión local, 6500 es el PID real del proceso en todo el sistema operativo.", "[1] es el núcleo de CPU usado, 6500 es el puerto de red.", "Ambos son códigos de error."], ans: 1, exp: "El Job ID sirve para invocarlo localmente con los comandos fg o bg, mientras que el PID sirve para atacarlo a nivel sistema con kill o renice." },
+            { q: "5. Estás trabajando en una consola y mandaste 3 tareas lentas al fondo. ¿Qué comando te muestra la lista de esos trabajos activos en tu sesión?", opts: ["jobs", "list-back", "ps -back", "background"], ans: 0, exp: "El comando 'jobs' lista el índice local (1, 2, 3...) de tareas que has pausado o enviado al segundo plano en esa ventana de terminal específica." },
+            { q: "6. Mandaste un script al segundo plano, pero te das cuenta que necesitas interactuar con él (presionar teclas). ¿Cómo lo traes de vuelta al primer plano (Foreground)?", opts: ["comando: bring 1", "comando: fg 1", "comando: front 1", "No se puede devolver."], ans: 1, exp: "El comando 'fg' (Foreground) agarra el Job especificado (en este caso el 1) y le devuelve el control de la entrada estándar y tu pantalla." },
+            { q: "7. ¿Por qué es un error grave enviar un comando que imprime mucha información al segundo plano de esta manera simple: 'du -a / &'?", opts: ["Porque consumirá todo el disco duro.", "Porque el comando se apagará de inmediato.", "Porque aunque corra de fondo, su Salida Estándar (pantalla) sigue activa, por lo que imprimirá todo el texto sobre tu terminal, interrumpiendo lo que estés escribiendo.", "No es un error, es lo recomendado."], ans: 2, exp: "Los procesos background siguen atados a tu stdout. Te estorbarán visualmente a menos que los redirijas." },
+            { q: "8. Para solucionar el problema anterior y ejecutar un comando silenciosamente de fondo. ¿Qué combinación de comandos es la mejor práctica?", opts: ["comando > log.txt 2> errores.txt &", "comando & silent", "comando > /dev/null &", "Tanto A como C son correctas dependiendo de si quieres o no guardar el resultado."], ans: 3, exp: "Siempre debes redirigir la salida (>) y los errores (2>) antes de usar el ampersand (&) para que la terminal quede limpia." },
+            { q: "9. Tienes un trabajo corriendo como '[2]+ 8540 Running'. Si escribes 'kill -9 8540', ¿qué ocurre?", opts: ["El trabajo se pausa.", "El trabajo se mueve al primer plano.", "Destruyes el proceso a la fuerza usando su PID (Process ID).", "El comando falla porque deberías usar 'kill 2'."], ans: 2, exp: "Puedes matar un proceso de fondo apuntándole a su PID real del sistema sin necesidad de traerlo al primer plano." },
+            { q: "10. ¿Puedes presionar 'Ctrl + C' para cancelar un proceso que enviaste al segundo plano con un '&'?", opts: ["Sí, Ctrl+C mata todo.", "No, Ctrl+C solo envía la señal de interrupción al proceso que está actualmente activo en el Primer Plano (Foreground).", "Sí, pero tarda más tiempo.", "Depende si eres root."], ans: 1, exp: "Para usar Ctrl+C en un proceso background, primero tendrías que invocar 'fg' para traerlo al frente." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

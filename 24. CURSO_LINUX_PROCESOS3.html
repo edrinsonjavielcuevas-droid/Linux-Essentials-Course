@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XX - Procesos (Parte 3)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#prioridad">1. Prioridad de Procesos (Nice)</a></li>
+                <li><a href="#renice">2. Alterar Prioridades (renice)</a></li>
+                <li><a href="#top">3. El Monitor en Vivo (top)</a></li>
+                <li><a href="#top-atajos">4. Atajos Interactivos de top</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XX: <span>Gestión de Prioridades y Monitor TOP</span></h1>
+            <p>Descubre cómo Linux reparte el tiempo del procesador. Aprende a manipular el nivel de "amabilidad" (Nice) de tus tareas y domina el administrador de tareas en tiempo real más famoso del mundo Unix.</p>
+        </section>
+
+        <!-- SECCIÓN 1: Prioridades (NI) -->
+        <section class="card animate-on-scroll" id="prioridad">
+            <h2>01. La Prioridad de Procesos (El valor `NI` / Nice)</h2>
+            <p>Linux es un sistema de "tiempo compartido". Esto significa que la CPU atiende a todos los procesos ejecutándolos por fracciones de segundo e intercalándolos a una velocidad imperceptible. Para saber a quién darle más fracciones de tiempo, usa un sistema de prioridades.</p>
+
+            <div class="highlight-box">
+                La prioridad se define con el valor <strong>Nice (NI)</strong>. Rango: de <code>-20</code> a <code>+19</code>.<br>
+                <strong style="color:var(--accent)">¡Contraintuitivo!</strong> En Linux, un número negativo significa MAYOR prioridad (más agresivo por los recursos). Un número positivo significa MENOR prioridad (más "amable" dejándole espacio a otros procesos). El valor por defecto es <code>0</code>.
+            </div>
+
+            <p>Podemos visualizar este valor ejecutando <code>ps -l</code> y observando la columna <strong>NI</strong>.</p>
+        </section>
+
+        <!-- SECCIÓN 2: renice -->
+        <section class="card animate-on-scroll" id="renice">
+            <h2>02. Alterando Prioridades en Vivo (`renice`)</h2>
+            <p>Imagina que lanzas una exportación de base de datos muy pesada que empieza a congelar el servidor web. No quieres cancelar la exportación, solo quieres que deje de acaparar tanto procesador.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Cambia la prioridad del PID 6437 a +10 (Menor prioridad, más lento)</span><br>
+<span class="code-cmd">renice</span> +10 6437</code>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>Regla de Seguridad:</strong> Como usuario estándar, Linux te permite "ser amable" y reducir tu propia prioridad (dar números positivos). Pero si intentas ser "egoísta" y robarle recursos al sistema (ej. <code>renice -5</code>), el sistema arrojará <strong>Permiso denegado</strong>. Solo el Root puede asignar prioridades negativas.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: top -->
+        <section class="card animate-on-scroll" id="top">
+            <h2>03. El Monitor Dinámico (`top`)</h2>
+            <p>A diferencia de <code>ps</code> (que saca una fotografía estática), el comando <code>top</code> abre una interfaz gráfica en la terminal que se actualiza cada pocos segundos. Es el equivalente directo al "Administrador de Tareas" de Windows.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">top</span></code>
+            </div>
+
+            <h3>Comprendiendo la Cabecera de `top`</h3>
+            <ul>
+                <li><strong>Tasks:</strong> Resumen de procesos corriendo (running) o durmiendo (sleeping).</li>
+                <li><strong>%Cpu(s):</strong> Qué porcentaje de procesador se está gastando en usuarios (us) o en el kernel del sistema (sy).</li>
+                <li><strong>MiB Mem & Swap:</strong> Muestra tu RAM física y tu memoria SWAP. <em>(Swap es una zona del disco duro que se usa como "RAM de emergencia" cuando te quedas sin memoria real. Si Swap tiene un uso alto, el servidor está sufriendo).</em></li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4: Atajos top -->
+        <section class="card animate-on-scroll" id="top-atajos">
+            <h2>04. Atajos Interactivos de `top`</h2>
+            <p>Una vez dentro de la interfaz de <code>top</code>, puedes presionar diferentes teclas para alterar la vista en tiempo real (Nota: distingue mayúsculas de minúsculas):</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tecla</th>
+                            <th>Acción / Filtro</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>M</code> (Shift+m)</td>
+                            <td>Ordena la lista de procesos por el uso de <strong>Memoria RAM</strong>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>P</code> (Shift+p)</td>
+                            <td>Ordena por uso de <strong>CPU</strong> (Este es el comportamiento por defecto).</td>
+                        </tr>
+                        <tr>
+                            <td><code>T</code> (Shift+t)</td>
+                            <td>Ordena por el <strong>Tiempo</strong> de ejecución acumulado.</td>
+                        </tr>
+                        <tr>
+                            <td><code>u</code></td>
+                            <td>Filtra por <strong>Usuario</strong>. Te pedirá escribir el nombre (ej. root).</td>
+                        </tr>
+                        <tr>
+                            <td><code>c</code></td>
+                            <td>Alterna la vista de la columna CMD para mostrar la <strong>ruta completa</strong> del ejecutable.</td>
+                        </tr>
+                        <tr>
+                            <td><code>k</code></td>
+                            <td>(Kill) Pide un número de PID para <strong>matar (cerrar)</strong> ese proceso. <em>Úsalo con precaución.</em></td>
+                        </tr>
+                        <tr>
+                            <td><code>W</code> (Shift+w)</td>
+                            <td><strong>Guarda</strong> tu configuración visual actual para la próxima vez que abras `top`.</td>
+                        </tr>
+                        <tr>
+                            <td><code>q</code> (o Ctrl+C)</td>
+                            <td><strong>Cierra</strong> la interfaz de `top` y vuelve a la terminal.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Practica el intento de cambiar prioridades y observa un resumen estático de la interfaz de <code>top</code>.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Monitor Activo iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Un proceso pesado 'export_db' está corriendo con el PID: 6437</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('renice_baja')">renice +10 6437</button>
+                    <button class="btn-term" onclick="runSimCommand('renice_alta')">renice -5 6437</button>
+                    <button class="btn-term" onclick="runSimCommand('top_sim')">top</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'renice_baja':
+                    appendTerm("renice +10 6437", "6437 (process ID) old priority 0, new priority 10");
+                    break;
+                case 'renice_alta':
+                    appendTerm("renice -5 6437", "renice: failed to set priority for 6437 (process ID): <span style='color:var(--accent)'>Permission denied</span>");
+                    break;
+                case 'top_sim':
+                    appendTerm("top", "top - 10:29:25 up 3 days,  2:15,  1 user,  load average: 0.00, 0.01, 0.05\nTasks: 110 total,   1 running, 109 sleeping,   0 stopped,   0 zombie\n%Cpu(s):  1.5 us,  0.5 sy,  0.0 ni, 98.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st\nMiB Mem :   7965.0 total,   2500.2 free,   3200.5 used,   2264.3 buff/cache\nMiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   4200.1 avail Mem \n\n  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND\n 1150 root      20   0  350020  50100  25000 S   1.0   0.6   0:15.30 gnome-shell\n 6437 usuario   30  10   15000   4500   2000 S   0.5   0.1   0:05.10 export_db\n    1 root      20   0  168000  11000   8000 S   0.0   0.1   0:02.15 systemd\n<span style='color:var(--text-muted); font-style:italic'>(Presiona 'q' para salir en un entorno real)</span>");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué representa el valor 'NI' (Nice) en la gestión de procesos de Linux?", opts: ["La cantidad de memoria RAM consumida.", "El nivel de prioridad del proceso para utilizar el tiempo de la CPU.", "El identificador único del proceso (PID).", "La temperatura del procesador."], ans: 1, exp: "El valor 'Nice' dictamina qué tan agresivo o amable es el proceso a la hora de competir por los recursos del sistema." },
+            { q: "2. En Linux, el sistema de prioridades es contraintuitivo. ¿Cuál es el rango de valores y qué número representa la MAYOR prioridad posible?", opts: ["Rango 0 a 100, mayor prioridad: 100.", "Rango -20 a +19, mayor prioridad: -20.", "Rango -20 a +19, mayor prioridad: +19.", "Rango 1 a 5, mayor prioridad: 1."], ans: 1, exp: "Un valor negativo (-20) significa que el proceso es menos 'amable' (nice) y robará toda la CPU. Un valor de +19 es muy amable y cederá el paso a todos los demás." },
+            { q: "3. ¿Cuál es el valor 'Nice' que Linux le asigna por defecto a cualquier nuevo proceso que se ejecuta?", opts: ["-20", "19", "0", "10"], ans: 2, exp: "0 representa una prioridad estándar y equilibrada, desde la cual se puede subir o bajar según la necesidad." },
+            { q: "4. Eres un usuario estándar y notas que tu script está usando demasiada CPU. Decides usar 'renice -5 [PID]' para intentar darle más poder y terminar más rápido. ¿Qué ocurrirá?", opts: ["El script terminará inmediatamente.", "El sistema arrojará un error de 'Permiso denegado' (Permission denied).", "Se ejecutará con éxito dándole prioridad alta.", "La computadora se apagará."], ans: 1, exp: "Por seguridad, los usuarios normales solo tienen permiso para 'ser amables' (sumar números positivos para reducir prioridad). Asignar valores negativos requiere permisos de superusuario (root)." },
+            { q: "5. ¿Cuál es la principal diferencia visual y funcional entre el comando 'ps' y el comando 'top'?", opts: ["'ps' es para Windows, 'top' es para Linux.", "'ps' te da una 'fotografía' estática de un instante, mientras que 'top' abre una interfaz interactiva que se actualiza en tiempo real.", "'ps' borra procesos y 'top' los crea.", "Ninguna, hacen exactamente lo mismo."], ans: 1, exp: "'top' es el equivalente dinámico en consola del Administrador de Tareas gráfico." },
+            { q: "6. En la cabecera del comando 'top', existe un apartado llamado 'Swap'. ¿Qué es y qué indica que su uso sea cercano a cero?", opts: ["Es la velocidad de red; cero es que no hay internet.", "Es la memoria RAM de la tarjeta de video.", "Es un espacio de emergencia en el disco duro que simula ser RAM. Si está en cero, significa que la memoria física es suficiente y el sistema está desahogado.", "Es la partición de arranque del sistema."], ans: 2, exp: "Cuando la RAM física se agota, Linux 'paginea' hacia el disco duro (Swap). Si el Swap se usa intensamente, la máquina se vuelve extremadamente lenta." },
+            { q: "7. Estás dentro de la interfaz viva de 'top'. Por defecto, los procesos se ordenan por uso de CPU. ¿Qué atajo de teclado presionas para ordenarlos por el mayor uso de Memoria RAM?", opts: ["R", "Shift + M (M mayúscula)", "Ctrl + RAM", "Tabulador"], ans: 1, exp: "La letra 'M' (Memory) cambia la columna de clasificación. Usar la mayúscula es importante en las herramientas Unix." },
+            { q: "8. Dentro de 'top', identificas un proceso que bloqueó el servidor. ¿Qué atajo de teclado te permite matar/cerrar (kill) ese proceso directamente desde allí?", opts: ["k", "x", "Del", "Ctrl+Z"], ans: 0, exp: "Al presionar la letra 'k', top pausará la interfaz y te pedirá que introduzcas el PID numérico que deseas destruir." },
+            { q: "9. Modificaste la vista de 'top' para que muestre el árbol de procesos, quite el resumen de CPU y filtre por tu usuario. ¿Cómo guardas esta vista para siempre?", opts: ["Presionando Ctrl + S.", "Cerrando con la 'x'.", "Presionando Shift + W (W mayúscula).", "Escribiendo 'save'."], ans: 2, exp: "'W' (Write) guarda un archivo de configuración en tu directorio de inicio (.toprc) con tu layout visual preferido." },
+            { q: "10. ¿Cómo sales correctamente de la interfaz en tiempo real de 'top' para volver a escribir en tu consola?", opts: ["Presionando la tecla Esc.", "Escribiendo 'exit'.", "Apagando la terminal.", "Presionando la tecla 'q' (Quit) o Ctrl + C."], ans: 3, exp: "La 'q' es el estándar para cerrar cualquier paginador o interfaz interactiva (como less, man, o top) en Linux." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

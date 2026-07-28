@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXII - Usuarios y Permisos</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#usuarios">1. Usuarios y Grupos</a></li>
+                <li><a href="#anatomia">2. Anatomía de Permisos</a></li>
+                <li><a href="#bloques">3. Los 3 Bloques (UGO)</a></li>
+                <li><a href="#rwx">4. ¿Qué es R, W, X?</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXII: <span>Seguridad, Usuarios y Permisos</span></h1>
+            <p>Descubre el pilar de la seguridad en Linux. Aprende cómo el sistema identifica a los usuarios, y cómo se estructura la barrera de defensa de lectura, escritura y ejecución que protege a cada archivo y carpeta.</p>
+        </section>
+
+        <!-- SECCIÓN 1: USUARIOS Y GRUPOS -->
+        <section class="card animate-on-scroll" id="usuarios">
+            <h2>01. La Base: Usuarios y Grupos</h2>
+            <p>Para Linux, tú no eres un nombre; eres un número. Cada usuario tiene un <strong>UID</strong> (User ID) y pertenece a un grupo principal <strong>GID</strong> (Group ID). El usuario administrador (root) siempre tiene el UID <code>0</code>.</p>
+
+            <ul>
+                <li><code><span class="code-cmd">cat</span> /etc/passwd</code> : Aquí se guarda el registro de todos los usuarios, sus UIDs y sus carpetas Home.</li>
+                <li><code><span class="code-cmd">cat</span> /etc/group</code> : Aquí se guardan los Grupos del sistema. Un usuario puede pertenecer a varios grupos secundarios (ej. grupo <code>sudo</code>, grupo <code>docker</code>, etc.).</li>
+            </ul>
+
+            <div class="code-block">
+                <code><span class="code-comment"># El comando 'id' te muestra tu tarjeta de identidad en el sistema</span><br>
+<span class="code-cmd">id</span><br>
+<span class="code-comment">> uid=1000(usuario) gid=1000(usuario) groups=1000(usuario),27(sudo)</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: ANATOMÍA -->
+        <section class="card animate-on-scroll" id="anatomia">
+            <h2>02. Anatomía de los Permisos (`ls -l`)</h2>
+            <p>Cuando ejecutas <code>ls -l</code>, la primera columna de texto (ej. <code>-rw-r--r--</code>) es la barrera de seguridad del archivo. Tiene exactamente <strong>10 caracteres</strong>.</p>
+
+            <h3>El Primer Carácter (Tipo de Fichero)</h3>
+            <p>El primer símbolo a la izquierda nunca es un permiso, define la naturaleza del elemento:</p>
+            <ul>
+                <li><strong><code>-</code></strong> : Es un Fichero (archivo de texto, imagen, binario).</li>
+                <li><strong><code>d</code></strong> : Es un Directorio (carpeta).</li>
+                <li><strong><code>l</code></strong> : Es un Enlace Simbólico (shortcut).</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 3: LOS BLOQUES -->
+        <section class="card animate-on-scroll" id="bloques">
+            <h2>03. Los 3 Bloques de Propiedad (U-G-O)</h2>
+            <p>Los siguientes 9 caracteres se leen en grupos de tres. Cada grupo dicta las reglas para un nivel de propiedad diferente:</p>
+
+            <div class="highlight-box">
+                Ejemplo: <code>- <b>rwx</b> <b>r-x</b> <b>r--</b></code>
+            </div>
+
+            <ol>
+                <li><strong>Usuario (Propietario):</strong> Los primeros 3 (<code>rwx</code>). Son los permisos para el dueño del archivo.</li>
+                <li><strong>Grupo:</strong> Los siguientes 3 (<code>r-x</code>). Son los permisos para cualquier persona que pertenezca al grupo asignado al archivo.</li>
+                <li><strong>Otros (El resto del mundo):</strong> Los últimos 3 (<code>r--</code>). Son los permisos para cualquier otro usuario del servidor que no sea ni el dueño ni del grupo.</li>
+            </ol>
+            <p><em>Un guion (<code>-</code>) significa que ese permiso específico está denegado/apagado.</em></p>
+        </section>
+
+        <!-- SECCIÓN 4: R W X -->
+        <section class="card animate-on-scroll" id="rwx">
+            <h2>04. Significado de `r`, `w`, `x`</h2>
+            <p>Las letras significan Read, Write y eXecute. <strong>¡Pero atención!</strong> Su comportamiento cambia drásticamente si se aplican a un Archivo o a una Carpeta:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Letra</th>
+                            <th>Si es un Fichero ( - )</th>
+                            <th>Si es un Directorio ( d )</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>r</strong> (Lectura)</td>
+                            <td>Permite abrir y ver el texto (ej. con <code>cat</code> o <code>nano</code>).</td>
+                            <td>Permite listar qué hay adentro (ej. usar <code>ls</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>w</strong> (Escritura)</td>
+                            <td>Permite modificar, guardar cambios o vaciar el contenido del archivo.</td>
+                            <td>Permite crear, eliminar o renombrar archivos <strong>dentro</strong> de esa carpeta.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>x</strong> (Ejecución)</td>
+                            <td>Permite correr el archivo como un programa o Script. <em>(Por eso los .txt nunca lo tienen)</em>.</td>
+                            <td>Permite "cruzar/entrar" a la carpeta usando el comando <code>cd</code>. <em>(Sin la X, la carpeta es una pared impenetrable).</em></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Examina las identidades de usuario y analiza las cadenas de permisos de diferentes tipos de ficheros.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Seguridad iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('id_cmd')">id</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_passwd')">cat /etc/passwd | head -n 2</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_l_files')">ls -l /home/usuario</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'id_cmd':
+                    appendTerm("id", "uid=1000(usuario) gid=1000(usuario) groups=1000(usuario),27(sudo),46(plugdev)");
+                    break;
+                case 'cat_passwd':
+                    appendTerm("cat /etc/passwd | head -n 2", "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin");
+                    break;
+                case 'ls_l_files':
+                    appendTerm("ls -l /home/usuario", "total 12\ndrwxr-xr-x 2 usuario usuario 4096 Jul 28 10:15 <span style='color:var(--primary)'>carpeta_proyectos</span>\n-rwxr-xr-- 1 usuario usuario 1024 Jul 28 09:30 script_app.sh\n-rw-r--r-- 1 usuario usuario 2048 Jul 28 08:45 notas.txt");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿En qué archivo de configuración del sistema se almacena la información base de los usuarios, incluyendo su UID y su directorio Home?", opts: ["/etc/group", "/var/log/users", "/etc/passwd", "/home/config"], ans: 2, exp: "El archivo /etc/passwd (historicamente usado para contraseñas, hoy solo para mapeo) es el registro maestro de identidades de usuario." },
+            { q: "2. ¿Qué comando te permite imprimir en pantalla tu 'tarjeta de identidad' (Tu UID, tu GID y los grupos secundarios a los que perteneces)?", opts: ["whoami", "id", "groups -all", "show-user"], ans: 1, exp: "El comando 'id' consolida toda la información de permisos de tu sesión actual en una sola línea." },
+            { q: "3. Al ejecutar 'ls -l', observas que el primer carácter a la izquierda de un elemento es una letra 'd' (ej. drwxr-xr-x). ¿Qué significa?", opts: ["Que el archivo fue descargado (download).", "Que pertenece al demonio (daemon) del sistema.", "Que el elemento es un Directorio (una carpeta).", "Que el archivo está dañado."], ans: 2, exp: "El carácter 0 dicta la naturaleza. '-' es fichero normal, 'd' es directorio y 'l' es un enlace simbólico." },
+            { q: "4. La cadena de permisos consta de 9 letras divididas en 3 bloques (ej. rwx r-x r--). ¿A quién le pertenecen las reglas del PRIMER bloque (los primeros 3 caracteres)?", opts: ["Al grupo del archivo.", "Al resto del mundo (Otros).", "Al Root (Administrador).", "Al Usuario (Propietario / Dueño del archivo)."], ans: 3, exp: "El orden es estricto: Usuario, Grupo, y Otros (U-G-O)." },
+            { q: "5. Tienes un archivo de texto llamado 'notas.txt'. Si tienes el permiso 'w' (Write) sobre él, ¿qué puedes hacer?", opts: ["Ejecutar el archivo como un programa.", "Renombrar el archivo.", "Modificar y guardar cambios dentro del texto del archivo.", "Borrar el archivo."], ans: 2, exp: "En un fichero, la 'w' te permite alterar su contenido interno. (Nota: borrar el archivo o renombrarlo NO depende del archivo, sino del permiso 'w' de la CARPETA que lo contiene)." },
+            { q: "6. A diferencia de un archivo normal, ¿qué poder te otorga el permiso 'w' (Escritura) cuando se aplica sobre una CARPETA (Directorio)?", opts: ["Te permite crear, borrar y renombrar archivos que vivan dentro de esa carpeta.", "Te permite leer los nombres de los archivos.", "Te permite entrar a la carpeta con el comando 'cd'.", "Te permite comprimir la carpeta."], ans: 0, exp: "En los directorios, escribir significa alterar su 'índice' (añadiendo o removiendo elementos)." },
+            { q: "7. ¿Por qué un archivo de texto común (como un .txt o .csv) suele verse con permisos '-rw-r--r--' y no tiene la letra 'x' en ningún lado?", opts: ["Porque la 'x' lo volvería invisible.", "Porque la letra 'x' (Ejecución) le diría al sistema que intente correr el archivo como si fuera un programa o script, lo cual no tiene sentido en un archivo de notas puras.", "Porque el sistema deniega la 'x' a los usuarios normales.", "Porque la 'x' significa borrar."], ans: 1, exp: "Solo los binarios, scripts (.sh, .py, etc.) o directorios necesitan el permiso de Ejecución activo." },
+            { q: "8. Para un Directorio (carpeta), el permiso 'x' (Ejecución) tiene un significado muy particular. ¿Cuál es?", opts: ["Permite que la carpeta se ejecute como un virus.", "Permite 'atravesar' o entrar a la carpeta usando el comando 'cd'. Sin la 'x', no puedes acceder al interior aunque tengas la 'r' de lectura.", "Permite cambiar el nombre de la carpeta.", "No hace nada en las carpetas."], ans: 1, exp: "La 'x' es la puerta de la carpeta. La 'r' te deja mirar por la ventana, pero sin la 'x' no puedes entrar." },
+            { q: "9. Observas los permisos de un archivo: '----rw-r--'. Según esta cadena, ¿quién es la ÚNICA entidad con el derecho de modificar (guardar cambios) en este archivo?", opts: ["El usuario propietario.", "El grupo al que pertenece el archivo.", "El resto del mundo (Otros).", "Nadie puede modificarlo."], ans: 1, exp: "El primer bloque (Usuario) tiene '---' (nada). El segundo bloque (Grupo) tiene 'rw-' (Lectura y Escritura). Por tanto, solo el grupo puede alterarlo." },
+            { q: "10. En Linux, el superusuario o administrador maestro del sistema (root) es reconocido universalmente porque su User ID (UID) es siempre:", opts: ["1", "999", "1000", "0"], ans: 3, exp: "El UID 0 es el identificador sagrado del Kernel para conceder acceso absoluto y saltarse todas las barreras de permisos." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

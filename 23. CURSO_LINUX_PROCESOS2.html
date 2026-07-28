@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XIX - Procesos (Parte 2)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#ps-grep">1. Rastreo con ps y grep</a></li>
+                <li><a href="#pstree">2. El Árbol de Procesos (pstree)</a></li>
+                <li><a href="#pstree-flags">3. Banderas de pstree</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XIX: <span>Auditoría Avanzada de Procesos</span></h1>
+            <p>Descubre cómo combinar filtros para rastrear aplicaciones específicas, y aprende a visualizar gráficamente el árbol genealógico completo de tu sistema operativo con <code>pstree</code> para entender quién ejecuta qué.</p>
+        </section>
+
+        <!-- SECCIÓN 1: ps + grep -->
+        <section class="card animate-on-scroll" id="ps-grep">
+            <h2>01. Rastreo Manual de Procesos</h2>
+            <p>En la lección anterior vimos que <code>ps -ef</code> escupe absolutamente todos los procesos del servidor. Para no colapsar la pantalla, los administradores suelen combinar este comando con el filtro <code>grep</code> para buscar <strong>programas en específico</strong>.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Busca si el navegador Firefox está en ejecución y muestra su PID</span><br>
+<span class="code-cmd">ps</span> -ef | <span class="code-cmd">grep</span> firefox</code>
+            </div>
+
+            <p>Esta es la forma estándar en la industria de comprobar si un servicio (como <code>apache</code>, <code>mysql</code> o <code>ssh</code>) está encendido y funcionando. Al ejecutarlo, a menudo verás que programas complejos como Firefox levantan múltiples sub-procesos (hijos) para manejar distintas pestañas o extensiones.</p>
+
+            <h3>Rastreando al Padre (PPID)</h3>
+            <p>Si encuentras un proceso sospechoso, puedes mirar su columna <strong>PPID</strong>. Luego, puedes hacer un <code>grep</code> de ese número para descubrir qué aplicación fue la responsable de iniciar ese proceso malicioso.</p>
+        </section>
+
+        <!-- SECCIÓN 2: pstree -->
+        <section class="card animate-on-scroll" id="pstree">
+            <h2>02. El Árbol Gráfico (`pstree`)</h2>
+            <p>Rastrear PIDs manualmente con <code>grep</code> es útil, pero lento. El comando <code>pstree</code> hace todo el trabajo pesado por ti, dibujando un mapa jerárquico completo en la terminal utilizando caracteres ASCII.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Dibuja el árbol y lo pagina para poder navegar cómodamente</span><br>
+<span class="code-cmd">pstree</span> | <span class="code-cmd">less</span></code>
+            </div>
+
+            <p>Al igual que ocurre con los sistemas de archivos, aquí verás claramente que absolutamente todos los programas convergen en un único punto central a la izquierda de la pantalla: el proceso <strong>PID 1</strong> (<code>systemd</code> o <code>init</code>).</p>
+        </section>
+
+        <!-- SECCIÓN 3: Banderas pstree -->
+        <section class="card animate-on-scroll" id="pstree-flags">
+            <h2>03. Modificadores de `pstree`</h2>
+            
+            <h3>Mostrando los Identificadores (-p)</h3>
+            <p>Por defecto, <code>pstree</code> solo muestra el nombre del programa. Si necesitas los números exactos para matarlos (como veremos en la próxima clase), usa la bandera <strong>-p</strong> (<em>PIDs</em>).</p>
+            <div class="code-block">
+                <code><span class="code-cmd">pstree</span> -p</code>
+            </div>
+            <p><em>Salida de ejemplo: <code>systemd(1)───sshd(950)───bash(1200)</code></em></p>
+
+            <h3>Rastreo Inverso Específico (-s)</h3>
+            <div class="highlight-box">
+                La bandera <strong>-s</strong> (<em>Show parents</em>) es una herramienta quirúrgica. En lugar de dibujar todo el sistema, le pasas un PID específico y te dibujará únicamente la rama de sus ancestros, hasta llegar a la raíz.
+            </div>
+            <div class="code-block">
+                <code><span class="code-comment"># Muestra la cadena de padres exactos para el proceso 1772</span><br>
+<span class="code-cmd">pstree</span> -s 1772</code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada</h2>
+            <p>Interactúa con los flujos de auditoría de procesos para localizar aplicaciones o visualizar el árbol del sistema.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Jerarquías iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('ps_firefox')">ps -ef | grep firefox</button>
+                    <button class="btn-term" onclick="runSimCommand('pstree_raw')">pstree | head -n 5</button>
+                    <button class="btn-term" onclick="runSimCommand('pstree_p')">pstree -p | head -n 4</button>
+                    <button class="btn-term" onclick="runSimCommand('pstree_s')">pstree -s 1772</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'ps_firefox':
+                    appendTerm("ps -ef | grep firefox", "usuario    2450   908  2 10:15 ?        00:01:22 /usr/lib/firefox/firefox\nusuario    2501  2450  0 10:15 ?        00:00:15 /usr/lib/firefox/firefox -contentproc\nusuario    2610  1772  0 10:45 pts/0    00:00:00 grep firefox");
+                    break;
+                case 'pstree_raw':
+                    appendTerm("pstree | head -n 5", "systemd─┬─NetworkManager───2*[{NetworkManager}]\n        ├─accounts-daemon───2*[{accounts-daemon}]\n        ├─cron\n        ├─dbus-daemon\n        ├─gnome-terminal─┬─bash───pstree");
+                    break;
+                case 'pstree_p':
+                    appendTerm("pstree -p | head -n 4", "systemd(1)─┬─NetworkManager(520)───{NetworkManager}(530)\n           ├─cron(545)\n           ├─dbus-daemon(550)\n           ├─gnome-terminal(1767)─┬─bash(1772)───pstree(1880)");
+                    break;
+                case 'pstree_s':
+                    appendTerm("pstree -s 1772", "systemd───systemd───gnome-terminal───bash");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Para qué se utiliza comúnmente la combinación 'ps -ef | grep [nombre]' en la administración de servidores?", opts: ["Para borrar un proceso.", "Para filtrar el extenso reporte de procesos globales y comprobar si un programa o servicio específico (ej. apache) está actualmente corriendo.", "Para abrir un programa gráficamente.", "Para cambiar el nombre de un proceso en vivo."], ans: 1, exp: "El pipeline filtra cientos de líneas, dejando a la vista únicamente el PID y la información del software que te interesa auditar." },
+            { q: "2. Estás rastreando la procedencia de un proceso problemático. Si miras su columna 'PPID' y dice '1', ¿quién es su Padre?", opts: ["El usuario Root.", "Es un proceso huérfano y su padre es el init / systemd (el proceso maestro de arranque del sistema).", "El proceso padre es bash.", "Significa que es un virus."], ans: 1, exp: "Cuando un proceso normal se queda sin padre, o cuando un servicio arranca como demonio de sistema (daemon), es adoptado directamente por el PID 1." },
+            { q: "3. ¿Qué funcionalidad nos ofrece el comando 'pstree' a diferencia de 'ps'?", opts: ["Muestra únicamente los procesos zombis.", "Elimina árboles de directorios enteros.", "Muestra los procesos del sistema conectados por líneas visuales, formando un árbol jerárquico que facilita entender quién ejecutó a quién.", "Comprime los procesos inactivos."], ans: 2, exp: "pstree renderiza en ASCII/Unicode un mapa genealógico en vivo del OS." },
+            { q: "4. Si un programa complejo como un navegador web (Firefox) u otra aplicación moderna se cuelga, ¿suele aparecer como un solo proceso en la lista?", opts: ["Sí, Linux restringe a una aplicación por PID.", "No, usualmente generan múltiples procesos 'hijos' (sub-procesos) para manejar diferentes tareas como extensiones, pestañas o renderizado independiente.", "No, se ocultan del comando ps.", "Sí, siempre y cuando no consuman RAM."], ans: 1, exp: "La arquitectura multiproceso es estándar hoy en día para evitar que el fallo de una pestaña cierre todo el navegador." },
+            { q: "5. ¿Qué hace la bandera '-p' cuando se la agregas a pstree (pstree -p)?", opts: ["Oculta a los procesos padre.", "Añade los números de identificación exactos (PID) entre paréntesis junto al nombre de cada proceso en el árbol.", "Muestra solo los procesos privados.", "Hace que el árbol se imprima en formato PDF."], ans: 1, exp: "Ver los nombres es útil, pero para administrar (ej. matar el proceso), es obligatorio conocer su PID exacto, por lo que -p es indispensable." },
+            { q: "6. Si quieres averiguar exclusivamente el 'linaje' de un proceso en particular, rastreando sus ancestros hasta llegar al proceso número 1. ¿Qué bandera de pstree utilizas?", opts: ["pstree -s [PID]", "pstree -ancestors", "pstree -p [PID]", "pstree -tree"], ans: 0, exp: "La bandera -s (Show parents) recorta todo el resto del árbol del sistema y te dibuja únicamente la rama directa ascendente del PID solicitado." },
+            { q: "7. ¿Por qué es una práctica común canalizar la salida de pstree hacia un paginador (pstree | less)?", opts: ["Para ordenar el árbol alfabéticamente.", "Para evitar que el árbol, al ser tan inmenso en un sistema operativo corriendo, se imprima de golpe y se pierda el inicio en la consola.", "Para colorear la salida.", "Porque pstree no funciona sin tuberías."], ans: 1, exp: "Es una norma de oro de lectura cómoda en sistemas poblados de cientos de procesos base." },
+            { q: "8. Al usar la tubería 'ps -ef | grep firefox', además de ver el proceso real de firefox, ¿qué otro proceso colateral suele aparecer en el reporte?", opts: ["El proceso de apagado del sistema.", "El mismísimo proceso 'grep firefox', porque en ese instante grep estaba vivo en la memoria RAM buscando la palabra 'firefox'.", "Un proceso zombie.", "El historial."], ans: 1, exp: "Un clásico de Linux: el propio buscador se encuentra a sí mismo en la foto instantánea de procesos." },
+            { q: "9. Tienes un problema con la interfaz de línea de comandos. Si ejecutas 'pstree -s [PID_de_ps]', verás un árbol similar a: systemd --- gnome-terminal --- bash --- ps. Según esta rama, ¿quién es el padre directo de tu consola 'bash'?", opts: ["systemd", "ps", "gnome-terminal", "No tiene padre."], ans: 2, exp: "bash (el intérprete) fue ejecutado y contenido por el emulador de interfaz gráfica, en este caso el gnome-terminal." },
+            { q: "10. ¿Qué diferencia notoria existe entre 'ps -f' y 'ps -ef'?", opts: ["No hay ninguna diferencia.", "'ps -f' muestra una vista completa pero limitada solo a la terminal actual del usuario; 'ps -ef' amplía esa vista completa a TODO el sistema operativo (Every).", "La primera es para macOS y la segunda para Linux.", "'-ef' solo muestra errores."], ans: 1, exp: "La letra 'e' cambia dramáticamente el alcance, saltando del micro-entorno local a un escaneo macro." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

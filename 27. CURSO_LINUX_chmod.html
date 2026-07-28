@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXIII - Modificar Permisos (chmod)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#chmod">1. Comando chmod</a></li>
+                <li><a href="#sintaxis">2. Sintaxis Simbólica</a></li>
+                <li><a href="#combinaciones">3. Combinación Múltiple</a></li>
+                <li><a href="#directorios">4. Permisos de Directorios</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXIII: <span>Modificación de Permisos (Simbólico)</span></h1>
+            <p>Toma el control absoluto de tus archivos y carpetas. Aprende a manipular la matriz de seguridad de Linux utilizando el comando <code>chmod</code> en su formato normal de letras, sumando y restando accesos como un profesional.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CHMOD -->
+        <section class="card animate-on-scroll" id="chmod">
+            <h2>01. El Comando `chmod` (Change Mode)</h2>
+            <p>Si la lección pasada nos enseñó a "leer" los permisos (usando <code>ls -l</code>), esta lección nos enseña a "escribirlos". El comando maestro para alterar la matriz de seguridad de cualquier elemento en Linux es <code>chmod</code>.</p>
+
+            <div class="highlight-box">
+                <strong>¿Quién puede cambiar los permisos?</strong> Solo puedes cambiar los permisos de los archivos que te pertenecen (de los cuales eres el <em>propietario</em>), o siendo el usuario <em>root</em>. Si intentas modificar los permisos del directorio <code>/etc</code> como usuario estándar, recibirás un rotundo <strong>"Permiso denegado"</strong>.
+            </div>
+            
+            <p>Existen dos formas de usar <code>chmod</code>: el formato Numérico (Octal) y el formato <strong>Simbólico (Normal)</strong>, que es el que cubriremos aquí.</p>
+        </section>
+
+        <!-- SECCIÓN 2: SINTAXIS SIMBÓLICA -->
+        <section class="card animate-on-scroll" id="sintaxis">
+            <h2>02. La Sintaxis Simbólica</h2>
+            <p>Para construir la orden de cambio, usamos una fórmula simple: <strong>¿A quién? + ¿Qué hacemos? + ¿Qué permiso?</strong></p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Identidad (A quién)</th>
+                            <th>Operador (Qué hacemos)</th>
+                            <th>Permiso (Qué permiso)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>u</code> (User / Propietario)</td>
+                            <td><code>+</code> (Añadir)</td>
+                            <td><code>r</code> (Read / Lectura)</td>
+                        </tr>
+                        <tr>
+                            <td><code>g</code> (Group / Grupo)</td>
+                            <td><code>-</code> (Quitar)</td>
+                            <td><code>w</code> (Write / Escritura)</td>
+                        </tr>
+                        <tr>
+                            <td><code>o</code> (Others / Otros)</td>
+                            <td></td>
+                            <td><code>x</code> (Execute / Ejecución)</td>
+                        </tr>
+                        <tr>
+                            <td><code>a</code> (All / Absolutamente Todos)</td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Ejemplos de Ejecución</h3>
+            <div class="code-block">
+                <code><span class="code-comment"># Añadir permiso de Escritura al Grupo</span><br>
+<span class="code-cmd">chmod</span> g+w archivo.txt<br><br>
+<span class="code-comment"># Quitar permiso de Ejecución a Todos los usuarios</span><br>
+<span class="code-cmd">chmod</span> a-x script.sh</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: COMBINACIONES -->
+        <section class="card animate-on-scroll" id="combinaciones">
+            <h2>03. Modificaciones Múltiples</h2>
+            <p>Linux te permite hacer varias cosas al mismo tiempo para ahorrarte trabajo. Puedes apuntar a varios grupos de usuarios juntos o definir varias reglas separadas por una coma <code>,</code>.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Quitar lectura, escritura y ejecución al grupo y a otros al mismo tiempo</span><br>
+<span class="code-cmd">chmod</span> go-rwx secreto.txt<br><br>
+<span class="code-comment"># Añadir escritura al grupo Y añadir lectura a otros (SIN ESPACIOS en la coma)</span><br>
+<span class="code-cmd">chmod</span> g+w,o+r documento.txt</code>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>El peligro de la coma:</strong> Al separar instrucciones múltiples con comas (<code>u+r,g-w</code>), es fundamental <strong>no dejar ningún espacio en blanco</strong>. Si pones un espacio, Linux creerá que estás intentando introducir el nombre del archivo y fallará.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: DIRECTORIOS -->
+        <section class="card animate-on-scroll" id="directorios">
+            <h2>04. Auditoría de Directorios (`ls -ld`)</h2>
+            <p>El uso de <code>chmod</code> en carpetas es exactamente igual que en archivos (ej. <code>chmod o-x carpeta_privada</code>). Sin embargo, al comprobar si nuestro cambio funcionó, existe un truco.</p>
+
+            <p>Si escribes <code>ls -l carpeta_privada</code>, el comando te mostrará los permisos de los archivos <strong>dentro</strong> de la carpeta, no los de la carpeta en sí. Para ver la coraza exterior de la carpeta, se utiliza la bandera <code>d</code> (Directory).</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">ls</span> -ld carpeta_privada</code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Interactúa con nuestro motor de permisos. El archivo <code>archivo.txt</code> inicia con los permisos base <code>-rw-r--r--</code>.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Permisos (Modo Simbólico) iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Estado inicial de archivo.txt: -rw-r--r--</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('ls_base')">ls -l archivo.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_g_w')">chmod g+w archivo.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_a_x')">chmod a+x archivo.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_o_rx')">chmod o-rx archivo.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_multi')">chmod u-w,g-wx archivo.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal (Máquina de estados de permisos)
+        let perms = { u: {r:true, w:true, x:false}, g: {r:true, w:false, x:false}, o: {r:true, w:false, x:false} };
+        
+        function renderPerms() {
+            let pStr = "-";
+            pStr += perms.u.r ? 'r' : '-'; pStr += perms.u.w ? 'w' : '-'; pStr += perms.u.x ? 'x' : '-';
+            pStr += perms.g.r ? 'r' : '-'; pStr += perms.g.w ? 'w' : '-'; pStr += perms.g.x ? 'x' : '-';
+            pStr += perms.o.r ? 'r' : '-'; pStr += perms.o.w ? 'w' : '-'; pStr += perms.o.x ? 'x' : '-';
+            let colorStr = perms.u.x || perms.g.x || perms.o.x ? "color:var(--secondary)" : "color:inherit";
+            return `${pStr} 1 usuario usuario 1024 Jul 28 10:00 <span style='${colorStr}'>archivo.txt</span>`;
+        }
+
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'ls_base':
+                    appendTerm("ls -l archivo.txt", renderPerms());
+                    break;
+                case 'chmod_g_w':
+                    perms.g.w = true;
+                    appendTerm("chmod g+w archivo.txt", "");
+                    break;
+                case 'chmod_a_x':
+                    perms.u.x = true; perms.g.x = true; perms.o.x = true;
+                    appendTerm("chmod a+x archivo.txt", "");
+                    break;
+                case 'chmod_o_rx':
+                    perms.o.r = false; perms.o.x = false;
+                    appendTerm("chmod o-rx archivo.txt", "");
+                    break;
+                case 'chmod_multi':
+                    perms.u.w = false; perms.g.w = false; perms.g.x = false;
+                    appendTerm("chmod u-w,g-wx archivo.txt", "");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué significa el comando 'chmod' y cuál es su utilidad?", opts: ["Check Modifications; revisa cuándo se alteró un archivo.", "Change Mode; se utiliza para alterar los permisos de seguridad (lectura, escritura, ejecución) de un archivo o carpeta.", "Chown Module; cambia el propietario del archivo.", "Character Modifier; cambia el código ASCII de un documento."], ans: 1, exp: "El comando maestro 'Change Mode' esculpe la barrera de seguridad de los 9 caracteres que vemos en 'ls -l'." },
+            { q: "2. En el modo de configuración simbólico, ¿qué representan las letras 'u', 'g' y 'o'?", opts: ["Upload, Global, Overwrite.", "User (Propietario), Group (Grupo) y Others (Resto de usuarios).", "Unlock, Grant, Open.", "Undo, Get, Output."], ans: 1, exp: "Son las identidades a las que apunta el comando para aplicar la suma o resta de permisos." },
+            { q: "3. ¿Qué operador matemático se usa en 'chmod' para agregar/conceder un permiso nuevo a una identidad?", opts: ["=", "*", "-", "+"], ans: 3, exp: "El signo de más (+) enciende un permiso, quitando el guion (-) y colocando la r, w o x." },
+            { q: "4. Si quieres que los miembros del Grupo puedan realizar cambios y guardar en un archivo llamado 'doc.txt', ¿qué comando ejecutas?", opts: ["chmod group=write doc.txt", "chmod g+w doc.txt", "chmod +gw doc.txt", "chmod w+g doc.txt"], ans: 1, exp: "Identidad (g) + Operador (+) + Permiso (w)." },
+            { q: "5. Creaste un script malicioso por accidente y quieres asegurarte de que NADIE en el servidor pueda ejecutarlo. ¿Qué comando te asegura eso?", opts: ["chmod a-x script.sh", "chmod u-x script.sh", "chmod kill script.sh", "chmod -exec script.sh"], ans: 0, exp: "La letra 'a' significa 'All' (Todos). Estás removiendo la x de la sección de usuario, de grupo y de otros al mismo tiempo." },
+            { q: "6. Ejecutas 'chmod go-rwx secreto.txt'. ¿Qué le estás diciendo al sistema?", opts: ["Que mueva el archivo a otra carpeta.", "Que le otorgue control total al grupo.", "Que remueva (reste) los permisos de lectura, escritura y ejecución tanto al Grupo (g) como a Otros (o).", "Que borre el archivo."], ans: 2, exp: "Puedes juntar identidades (go) y juntar permisos (rwx) para que el comando aplique un cerrojo múltiple de un solo golpe." },
+            { q: "7. Si quieres realizar varias operaciones distintas de una sola vez, por ejemplo, darle escritura al grupo y quitarle lectura a otros. ¿Qué carácter usas para separar las reglas?", opts: ["Una coma (,) SIN espacios en blanco.", "Un espacio en blanco.", "Un punto y coma (;).", "Una barra vertical (|)."], ans: 0, exp: "Ejemplo: 'chmod g+w,o-r'. Poner un espacio después de la coma rompería la estructura del comando." },
+            { q: "8. ¿Por qué te saldría un mensaje de 'Permiso denegado' si intentas hacer 'chmod o-x /etc/shadow' con tu cuenta de usuario estándar?", opts: ["Porque la letra o no existe.", "Porque ese comando está escrito en mayúsculas.", "Porque los usuarios estándar solo pueden modificar los permisos de los archivos de los que son los dueños (propietarios). Archivos de sistema requieren root.", "Porque chmod no puede quitar la x."], ans: 2, exp: "Solo tienes jurisdicción sobre los elementos de tu propia carpeta Home o aquellos donde el Root te haya convertido en dueño absoluto." },
+            { q: "9. Modificaste un script de bash y le agregaste 'chmod u+x'. ¿Qué significa esto a la hora de probarlo?", opts: ["Que el archivo se borró.", "Que ahora el archivo es un programa y el sistema operativo te permitirá ejecutarlo como si fuera un binario.", "Que se volverá visible.", "Que tiene permiso de red."], ans: 1, exp: "El permiso de ejecución (x) es el interruptor mágico que convierte un archivo inerte en algo que el Kernel intentará correr como un proceso." },
+            { q: "10. Le quitaste el permiso de ejecución a la carpeta 'proyecto' (chmod o-x proyecto). Quieres confirmar que el cambio funcionó verificando los permisos de la propia carpeta en sí. ¿Qué comando te dará la respuesta correcta?", opts: ["ls -l proyecto", "cat proyecto", "ls -ld proyecto", "show proyecto"], ans: 2, exp: "Un 'ls -l' puro entrará en la carpeta y te mostrará los permisos de los archivos de adentro. La bandera 'd' le ordena a ls inspeccionar la envoltura (el directorio) sin abrirlo." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

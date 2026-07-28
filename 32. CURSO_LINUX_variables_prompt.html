@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXVIII - Personalización y Scripts de Arranque</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#ps1">1. Personalización del Prompt (PS1)</a></li>
+                <li><a href="#ps1-codigos">2. Códigos Dinámicos</a></li>
+                <li><a href="#archivos">3. ¿De dónde nacen las Variables?</a></li>
+                <li><a href="#archivos-local">4. Global vs Local</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXVIII: <span>Scripts de Arranque y el Prompt</span></h1>
+            <p>Descubre cómo Linux carga su configuración al encender. Aprende a personalizar la apariencia visual de tu terminal mediante la variable <code>$PS1</code> y conoce los archivos ocultos que controlan tu ecosistema personal.</p>
+        </section>
+
+        <!-- SECCIÓN 1: PS1 -->
+        <section class="card animate-on-scroll" id="ps1">
+            <h2>01. La Variable del Prompt (`$PS1`)</h2>
+            <p>Ese texto que aparece a la izquierda de tu cursor esperando comandos (ej. <code>usuario@linuxdebian:~$</code>) no es estático. Es un texto renderizado en vivo por una variable de entorno muy especial llamada <strong><code>PS1</code></strong> (Prompt String 1).</p>
+
+            <p>Si deseas cambiarlo por texto estático, puedes sobrescribir la variable libremente:</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Sobrescribe el diseño de la terminal</span><br>
+<span class="code-cmd">PS1</span>="Administrador > "<br>
+<span class="code-comment">Administrador > ls -l</span></code>
+            </div>
+            
+            <div class="highlight-box">
+                Los cambios que hagas directamente en la consola (como <code>PS1="..."</code> o <code>PATH=...</code>) son <strong>temporales</strong>. Desaparecerán para siempre en cuanto cierres la ventana de la terminal.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: CÓDIGOS PS1 -->
+        <section class="card animate-on-scroll" id="ps1-codigos">
+            <h2>02. Códigos Dinámicos de Escape</h2>
+            <p>Para hacer un prompt verdaderamente útil, Linux utiliza secuencias de escape que inyectan información en tiempo real.</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Inyecta en la Pantalla</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>\u</code></td>
+                            <td>El nombre del <strong>Usuario</strong> actual (ej. usuario).</td>
+                        </tr>
+                        <tr>
+                            <td><code>\w</code></td>
+                            <td>El <strong>Directorio</strong> de trabajo actual (la ruta). Muestra una tilde <code>~</code> si estás en tu Home.</td>
+                        </tr>
+                        <tr>
+                            <td><code>\t</code></td>
+                            <td>La <strong>Hora</strong> actual en formato de 24 horas.</td>
+                        </tr>
+                        <tr>
+                            <td><code>\$</code></td>
+                            <td>Muestra un <code>$</code> si eres usuario normal, o un <code>#</code> si eres Root.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Un prompt avanzado que muestra usuario, hora y ruta</span><br>
+<span class="code-cmd">PS1</span>="[ \u | \t | \w ] \$ "</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: ARCHIVOS GLOBALES -->
+        <section class="card animate-on-scroll" id="archivos">
+            <h2>03. ¿De dónde nacen las Variables? (Nivel Global)</h2>
+            <p>Si los cambios que hacemos en la terminal se borran al cerrarla, ¿cómo es que variables como <code>$PATH</code> o <code>$HOME</code> o el propio <code>$PS1</code> están siempre ahí cuando iniciamos sesión?</p>
+
+            <p>La respuesta son los <strong>Scripts de Arranque</strong>. Cuando enciendes Linux, el sistema lee unos archivos de texto que contienen código (Shell Script) y los ejecuta en el fondo para armar tu entorno.</p>
+
+            <h3>Ficheros del Sistema (Afectan a TODOS los usuarios)</h3>
+            <ul>
+                <li><code><span class="code-cmd">/etc/profile</span></code> : Se ejecuta <strong>una sola vez</strong> cuando el usuario hace Login en el servidor. Carga el entorno primario.</li>
+                <li><code><span class="code-cmd">/etc/bash.bashrc</span></code> : Se ejecuta <strong>cada vez</strong> que se abre una nueva ventana de terminal bash.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4: ARCHIVOS LOCALES -->
+        <section class="card animate-on-scroll" id="archivos-local">
+            <h2>04. Scripts de Arranque Locales (Nivel Usuario)</h2>
+            <p>Los administradores no quieren mezclar sus configuraciones con las de los usuarios. Por eso, cada usuario tiene copias privadas de estos scripts escondidas en su propio directorio <code>$HOME</code>.</p>
+
+            <div class="highlight-box warning">
+                Estos archivos comienzan con un punto (<code>.</code>), lo que significa que están <strong>Ocultos</strong>. Para verlos debes utilizar el comando <code>ls -a</code> en tu carpeta principal.
+            </div>
+
+            <h3>Ficheros Personales (Tus Reglas Privadas)</h3>
+            <ul>
+                <li><code><span class="code-cmd">~/.profile</span></code> : Tu script de login personal.</li>
+                <li><code><span class="code-cmd">~/.bashrc</span></code> : <strong>El archivo más editado por desarrolladores.</strong> Se ejecuta cada vez que abres tu consola. Aquí es donde debes guardar permanentemente tus ediciones de la variable <code>$PATH</code>, el diseño de tu <code>$PS1</code> y tus Atajos personalizados (Aliases).</li>
+            </ul>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Modifica el diseño de tu consola y revisa los archivos de arranque ocultos en este entorno de pruebas.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Entorno Bash iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('ps1_basic')">PS1="HOLA> "</button>
+                    <button class="btn-term" onclick="runSimCommand('ps1_advanced')">PS1="[\u|\t] \w $ "</button>
+                    <button class="btn-term" onclick="runSimCommand('ps1_reset')">PS1="usuario@linuxdebian:~$ "</button>
+                    <button class="btn-term" onclick="runSimCommand('ls_hidden')">ls -a ~</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_bashrc')">cat ~/.bashrc | head -n 3</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let currentPrompt = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = currentPrompt + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'ps1_basic':
+                    appendTerm('PS1="HOLA> "', "");
+                    currentPrompt = `HOLA> `;
+                    break;
+                case 'ps1_advanced':
+                    appendTerm('PS1="[\\u|\\t] \\w $ "', "");
+                    currentPrompt = `[usuario|14:49:26] ~ $ `;
+                    break;
+                case 'ps1_reset':
+                    appendTerm('PS1="usuario@linuxdebian:~$ "', "");
+                    currentPrompt = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+                    break;
+                case 'ls_hidden':
+                    appendTerm("ls -a ~", ".  ..  <span style='color:var(--secondary)'>.bash_history</span>  <span style='color:var(--primary)'>.bashrc</span>  <span style='color:var(--primary)'>.profile</span>  Documentos  Descargas");
+                    break;
+                case 'cat_bashrc':
+                    appendTerm("cat ~/.bashrc | head -n 3", "# ~/.bashrc: executed by bash(1) for non-login shells.\nexport PATH=$PATH:/home/usuario/scripts\nalias ll='ls -alF'");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué información almacena y controla la variable de entorno '$PS1'?", opts: ["La contraseña del administrador.", "El diseño visual y el texto del prompt de tu consola (ej. usuario@host:~$ ).", "Los procesos activos del sistema.", "La ruta de instalación de los programas."], ans: 1, exp: "PS1 (Prompt String 1) es la plantilla encargada de dibujar el texto que precede a tu cursor." },
+            { q: "2. Estás cansado del largo texto de tu consola. Escribes 'PS1=\"> \"' y das Enter. ¿Qué sucederá?", opts: ["La consola fallará.", "El texto que te espera para escribir cambiará a un simple y estático '> '.", "Cambiarás tu nombre de usuario.", "El cambio se aplicará a todos los usuarios del servidor."], ans: 1, exp: "Sobrescribir el PS1 con un texto plano cambia la apariencia de forma inmediata." },
+            { q: "3. ¿Los cambios que haces directamente en la consola tecleando 'PS1=...' o 'PATH=...' son permanentes en Linux?", opts: ["Sí, se guardan en el disco duro.", "No, todas las modificaciones manuales de variables en la consola son temporales y se desvanecerán al cerrar la ventana actual.", "Solo duran un mes.", "Sí, pero requieren confirmación."], ans: 1, exp: "Las ventanas de terminal cargan una copia volátil del entorno. Al morir la ventana, mueren sus alteraciones." },
+            { q: "4. Dentro de la sintaxis dinámica del PS1, ¿qué información inyecta en tiempo real la secuencia de escape '\\u'?", opts: ["El uso de disco (Usage).", "La versión de Ubuntu.", "El nombre del Usuario actual (User).", "Una U mayúscula."], ans: 2, exp: "El código \\u es fundamental para saber si estás operando la máquina como usuario normal o como root antes de lanzar un comando destructivo." },
+            { q: "5. ¿Qué hace la secuencia '\\w' cuando la integras en el diseño de tu $PS1?", opts: ["Imprime la ruta del directorio en el que estás actualmente ubicado, cambiando dinámicamente cuando haces 'cd'.", "Borra la pantalla.", "Escribe la palabra 'working'.", "Muestra la IP de red."], ans: 0, exp: "Es muy peligroso operar sin la secuencia \\w, ya que no sabrías en qué carpeta vas a borrar archivos o crear documentos." },
+            { q: "6. Para que las variables se carguen automáticamente cada vez que enciendes el sistema, Linux lee archivos de configuración. ¿Qué archivo afecta a absolutamente TODOS los usuarios del servidor?", opts: ["/etc/profile", "~/.bashrc", "/home/perfiles", "bash.exe"], ans: 0, exp: "Cualquier script ubicado dentro del directorio raíz /etc/ aplica sus políticas a todo el ecosistema global." },
+            { q: "7. ¿Cuál es el archivo oculto PRIVADO que reside en tu carpeta Home, y que debes editar si quieres añadir una carpeta permanentemente a tu $PATH o modificar los colores de tu $PS1?", opts: ["/etc/bash.bashrc", "~/.bashrc", "config.txt", "variables.sh"], ans: 1, exp: "El archivo ~/.bashrc es el lienzo personal de todo desarrollador. Se ejecuta silenciosamente para ti cada vez que abres una ventana de bash." },
+            { q: "8. ¿Por qué el archivo anterior (.bashrc) no se puede ver a simple vista si escribes 'ls' en tu directorio principal?", opts: ["Porque requiere permisos root.", "Porque está en una base de datos.", "Porque en Linux, cualquier archivo cuyo nombre inicie con un punto (.) es considerado un archivo oculto, y requiere el comando 'ls -a' para visualizarse.", "Porque está corrupto."], ans: 2, exp: "Linux usa la simple regla del punto inicial para no saturar tu vista diaria con decenas de archivos de configuración." },
+            { q: "9. ¿Cuál es la diferencia principal entre el archivo '.profile' y el '.bashrc'?", opts: ["No hay diferencia.", ".profile es para macOS y .bashrc es para Linux.", "'.profile' se ejecuta una sola vez al hacer Login en la sesión gráfica, mientras que '.bashrc' se ejecuta cada vez que abres una nueva ventana de terminal interactiva.", ".bashrc es para Windows."], ans: 2, exp: "Es por esto que se prefieren poner los alias y la edición de prompts estéticos en el .bashrc, para que apliquen a las nuevas ventanas que abras." },
+            { q: "10. ¿De qué depende que el Prompt termine en el símbolo de Dólar ($) o en el símbolo de Almohadilla/Gato (#)?", opts: ["De la zona horaria del servidor.", "Del código de escape '\\$' en el PS1: Mostrará '#' si estás logueado con el máximo poder (Root), y '$' si eres un usuario mortal.", "De la versión del Kernel.", "Es completamente aleatorio."], ans: 1, exp: "Es una alerta visual de seguridad muy antigua en Unix: Si ves la almohadilla (#), ten cuidado, tienes el poder de destruir el sistema." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

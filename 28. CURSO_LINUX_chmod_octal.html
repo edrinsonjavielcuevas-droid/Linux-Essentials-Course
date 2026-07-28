@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXIV - Permisos Octales y Umask</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#octal">1. El Modo Octal (Números)</a></li>
+                <li><a href="#calculo">2. La Tabla de Sumas</a></li>
+                <li><a href="#umask">3. Permisos Base y Umask</a></li>
+                <li><a href="#calculo-umask">4. Calculando el Umask</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXIV: <span>Permisos Octales y Umask</span></h1>
+            <p>Descubre el método preferido por los administradores de sistemas. Sustituye las largas cadenas de letras por simples matemáticas (sistema octal) para gestionar permisos a la velocidad de la luz, y domina las máscaras de seguridad automáticas.</p>
+        </section>
+
+        <!-- SECCIÓN 1: OCTAL -->
+        <section class="card animate-on-scroll" id="octal">
+            <h2>01. El Modo Octal en `chmod`</h2>
+            <p>En el capítulo anterior utilizamos sumas y restas de letras (<code>chmod g+w</code>). Aunque es intuitivo, es lento cuando necesitas reconfigurar absolutamente todos los permisos de un archivo. El método <strong>Octal</strong> utiliza tres números que definen de un solo golpe los permisos para el Propietario, el Grupo y los Otros.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># El famoso "777" otorga acceso total (rwxrwxrwx) al Dueño(7), al Grupo(7) y a Otros(7)</span><br>
+<span class="code-cmd">chmod</span> 777 archivo.txt</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: LA TABLA -->
+        <section class="card animate-on-scroll" id="calculo">
+            <h2>02. La Tabla de Sumas (4, 2, 1)</h2>
+            <p>A cada permiso se le ha asignado un valor numérico fijo. Para otorgar múltiples permisos a un usuario, simplemente sumas estos valores.</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Permiso</th>
+                            <th>Valor Numérico</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Lectura ( r )</strong></td>
+                            <td><code>4</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Escritura ( w )</strong></td>
+                            <td><code>2</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ejecución ( x )</strong></td>
+                            <td><code>1</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Nada ( - )</strong></td>
+                            <td><code>0</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Ejemplos Prácticos de Suma:</h3>
+            <ul>
+                <li>Si quieres <strong>Lectura y Escritura</strong>: 4 + 2 = <strong>6</strong></li>
+                <li>Si quieres <strong>Solo Lectura</strong>: 4 + 0 + 0 = <strong>4</strong></li>
+                <li>Si quieres <strong>Todo (rwx)</strong>: 4 + 2 + 1 = <strong>7</strong></li>
+            </ul>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Dueño: Leer y Escribir (6). Grupo: Solo leer (4). Otros: Solo leer (4).</span><br>
+<span class="code-cmd">chmod</span> 644 documento.txt</code>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>¿El permiso 000?</strong> Ejecutar <code>chmod 000 secreto.txt</code> bloquea el archivo completamente para todo el mundo (<code>---------</code>). Ni siquiera tú podrás leerlo. Sin embargo, como sigues siendo el <em>propietario</em>, puedes ejecutar <code>chmod 600</code> más tarde para devolverte el acceso a ti mismo.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: UMASK -->
+        <section class="card animate-on-scroll" id="umask">
+            <h2>03. Permisos Base y el comando `umask`</h2>
+            <p>Cuando creas un archivo nuevo usando <code>touch</code> o un directorio con <code>mkdir</code>, Linux no te pregunta qué permisos deseas. Los asigna de forma automática basándose en las reglas internas del sistema.</p>
+
+            <ul>
+                <li><strong>Directorios Base:</strong> Linux los intenta crear con permisos máximos <strong>777</strong> (rwxrwxrwx), porque necesitan la 'x' para que puedas entrar a ellos.</li>
+                <li><strong>Ficheros Base:</strong> Linux los intenta crear con permisos <strong>666</strong> (rw-rw-rw-). Jamás otorga permisos de ejecución (x) a archivos nuevos por motivos estrictos de seguridad anti-malware.</li>
+            </ul>
+
+            <p>Sin embargo, si creas un archivo, verás que sus permisos reales son <code>644</code>. ¿Por qué no fueron <code>666</code>? Aquí es donde entra el comando <strong><code>umask</code></strong> (User Mask).</p>
+        </section>
+
+        <!-- SECCIÓN 4: CALCULO UMASK -->
+        <section class="card animate-on-scroll" id="calculo-umask">
+            <h2>04. ¿Cómo opera la Máscara (Umask)?</h2>
+            <p>El valor del <code>umask</code> es un "filtro restrictivo". <strong>Se resta</strong> a los permisos base del sistema para calcular el permiso final seguro.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">umask</span><br>
+<span class="code-comment">> 0022</span></code>
+            </div>
+
+            <p>Ignorando el primer cero, la máscara por defecto suele ser <code>022</code>. Hagamos la matemática:</p>
+            <ul>
+                <li>Para <strong>Ficheros</strong>: <code>666</code> (Base) - <code>022</code> (Umask) = <strong><code>644</code></strong> (rw-r--r--)</li>
+                <li>Para <strong>Carpetas</strong>: <code>777</code> (Base) - <code>022</code> (Umask) = <strong><code>755</code></strong> (rwxr-xr-x)</li>
+            </ul>
+
+            <p>Si quisieras que todos tus archivos nuevos nazcan blindados en "solo lectura" total (<code>444</code>), debes calcular qué número restarle al <code>666</code> base. Respuesta: <code>666 - 444 = 222</code>. Entonces, ejecutas <code>umask 0222</code> en tu terminal para activar esta nueva regla de seguridad automática.</p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Practica las matemáticas de Linux utilizando el sistema octal y comprueba cómo el comando <code>umask</code> altera la creación de archivos.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Permisos (Modo Octal) iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Fecha simulada: Tue Jul 28 11:09:51 AST 2026</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('chmod_777')">chmod 777 doc.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_644')">chmod 644 doc.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('chmod_000')">chmod 000 doc.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('check_ls')">ls -l doc.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('umask_check')">umask</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let filePerms = "-rw-r--r--";
+        let isExecutable = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'chmod_777':
+                    filePerms = "-rwxrwxrwx";
+                    isExecutable = true;
+                    appendTerm("chmod 777 doc.txt", "");
+                    break;
+                case 'chmod_644':
+                    filePerms = "-rw-r--r--";
+                    isExecutable = false;
+                    appendTerm("chmod 644 doc.txt", "");
+                    break;
+                case 'chmod_000':
+                    filePerms = "----------";
+                    isExecutable = false;
+                    appendTerm("chmod 000 doc.txt", "");
+                    break;
+                case 'check_ls':
+                    let colorStyle = isExecutable ? "color:var(--secondary)" : "color:inherit";
+                    appendTerm("ls -l doc.txt", `${filePerms} 1 usuario usuario 0 Jul 28 11:10 <span style='${colorStyle}'>doc.txt</span>`);
+                    break;
+                case 'umask_check':
+                    appendTerm("umask", "0022");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. En el modo octal del comando chmod, ¿qué valores numéricos representan la Lectura, la Escritura y la Ejecución, respectivamente?", opts: ["Lectura: 1, Escritura: 2, Ejecución: 3.", "Lectura: 4, Escritura: 2, Ejecución: 1.", "Lectura: 2, Escritura: 4, Ejecución: 6.", "Lectura: 3, Escritura: 2, Ejecución: 1."], ans: 1, exp: "Estos son los valores binarios estandarizados. Sumándolos logramos cualquier combinación de 0 a 7." },
+            { q: "2. Si necesitas que un archivo tenga permisos de 'Lectura y Escritura' para el usuario propietario, pero nada más. ¿Qué número debe ocupar la primera posición?", opts: ["5 (4+1)", "7 (4+2+1)", "6 (4+2)", "3 (2+1)"], ans: 2, exp: "Lectura (4) + Escritura (2) = 6." },
+            { q: "3. Ejecutas el comando 'chmod 640 archivo.txt'. ¿Cuáles serán los permisos resultantes para este archivo?", opts: ["Dueño: rw-, Grupo: r--, Otros: ---", "Dueño: rwx, Grupo: r--, Otros: r--", "Dueño: rw-, Grupo: rwx, Otros: ---", "Dueño: r--, Grupo: r--, Otros: ---"], ans: 0, exp: "6 (rw-) para el dueño. 4 (r--) para el grupo. 0 (---) para otros." },
+            { q: "4. ¿Qué ocurre si aplicas el comando 'chmod 000' sobre un archivo de texto de tu propiedad?", opts: ["El sistema lo borra.", "El archivo se convierte en un virus.", "Remueves absolutamente todos los accesos. Ni el sistema, ni otros usuarios, ni siquiera tú podrás leerlo (hasta que lo restaures usando un nuevo comando chmod).", "El comando da error y falla."], ans: 2, exp: "El '000' es un blindaje total contra alteraciones o accesos accidentales." },
+            { q: "5. Cuando creas un NUEVO fichero de texto usando el comando 'touch', ¿cuál es el nivel máximo de permisos base que el Kernel de Linux intentará asignarle originalmente (antes del filtro umask)?", opts: ["777", "666", "755", "000"], ans: 1, exp: "Linux asume el 666 (rw-rw-rw-) para archivos nuevos, asegurándose de NUNCA otorgar permiso de ejecución (x) a archivos que acaban de nacer por seguridad." },
+            { q: "6. A diferencia de los archivos, ¿qué permisos base intenta asignar Linux por defecto cuando creas un NUEVO DIRECTORIO (carpeta)?", opts: ["777", "666", "644", "000"], ans: 0, exp: "Las carpetas necesitan el 777 por defecto porque el permiso de ejecución (x) es obligatorio para que los usuarios puedan usar 'cd' y acceder al interior de ellas." },
+            { q: "7. ¿Cuál es el propósito exacto de la máscara 'umask' del sistema?", opts: ["Cambiar tu contraseña.", "Ocultar tus archivos de los administradores.", "Actuar como un filtro que se 'resta' matemáticamente a los permisos base, para crear una política de seguridad automática cada vez que generes un archivo nuevo.", "Formatear el disco duro."], ans: 2, exp: "Si el sistema generara archivos con permisos 777 o 666, todos podrían borrar los archivos de los demás. La máscara previene esto restringiendo las reglas por defecto." },
+            { q: "8. Tu sistema tiene configurado el umask en '022'. Si creas una nueva carpeta (cuyo valor base es 777), ¿con qué permisos finales quedará configurada?", opts: ["777", "755 (rwxr-xr-x)", "644", "022"], ans: 1, exp: "777 (Base de Directorios) menos 022 (Máscara restrictiva) = 755." },
+            { q: "9. Eres el administrador y necesitas que todos los archivos nuevos nazcan con el formato '640' (rw-r-----). Si el valor base de los archivos es '666', ¿qué valor debe tener tu comando 'umask'?", opts: ["022", "666", "026", "040"], ans: 2, exp: "Matemática simple de Linux: 666 (base) - 640 (lo que deseas) = 026." },
+            { q: "10. ¿Por qué el modo 'Octal' suele ser más rápido y preferido por los Sysadmins en lugar de utilizar letras (ej. chmod u+rwx,g+rx,o+rx)?", opts: ["Porque gasta menos memoria RAM.", "Porque permite reconfigurar el bloque completo de 9 permisos con un solo comando utilizando solo 3 dígitos (ej. chmod 755), en lugar de andar encendiendo y apagando letras.", "Porque funciona en Windows.", "No es preferido, es más ineficiente."], ans: 1, exp: "La velocidad de despliegue al teclear en servidores de producción es clave. Pensar en '644' o '755' es un estándar mental de la industria." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
