@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXXII - Compresión (GZIP, BZIP2, ZIP)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#conceptos">1. GZIP / BZIP2 vs ZIP</a></li>
+                <li><a href="#gzip">2. Uso de Gzip y Bzip2</a></li>
+                <li><a href="#zip">3. Compresión con ZIP</a></li>
+                <li><a href="#tar-gz">4. El Combo Maestro (tar.gz)</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXXII: <span>Compresión (GZIP, BZIP2, ZIP)</span></h1>
+            <p>Descubre cómo reducir el tamaño de tus archivos en Linux. Aprende la diferencia fundamental entre los compresores nativos de Unix, los formatos de Windows y cómo fusionar el empaquetado <code>tar</code> con la compresión en un solo paso.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTOS -->
+        <section class="card animate-on-scroll" id="conceptos">
+            <h2>01. Tipos de Compresores (Gzip/Bzip2 vs Zip)</h2>
+            <p>En el ecosistema Linux, existen diferentes herramientas para reducir el tamaño de los archivos. Es vital entender sus diferencias estructurales:</p>
+
+            <ul>
+                <li><strong>GZIP (`gzip`) y BZIP2 (`bzip2`):</strong> Son los compresores nativos y tradicionales de Linux. <strong>No pueden comprimir directorios enteros</strong> por sí solos; solo comprimen ficheros individuales. Suelen requerir que otro comando (como <code>tar</code>) empaquete la carpeta primero.</li>
+                <li><strong>ZIP (`zip`):</strong> Es el estándar heredado de Windows. Es capaz de empaquetar y comprimir múltiples archivos y carpetas al mismo tiempo. Es ideal si vas a enviar el archivo a un usuario de Windows o macOS.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 2: GZIP y BZIP2 -->
+        <section class="card animate-on-scroll" id="gzip">
+            <h2>02. Trabajando con `gzip` y `bzip2`</h2>
+            
+            <h3>Comprimir con Gzip</h3>
+            <div class="code-block">
+                <code><span class="code-comment"># Comprime 'archivo.txt' en 'archivo.txt.gz' y ELIMINA el original</span><br>
+<span class="code-cmd">gzip</span> archivo.txt<br><br>
+<span class="code-comment"># Si NO quieres que borre el archivo original, usa la bandera -k (keep)</span><br>
+<span class="code-cmd">gzip</span> -k archivo.txt</code>
+            </div>
+
+            <h3>Descomprimir</h3>
+            <p>Para devolver un archivo a su estado original, utilizamos el comando inverso <code>gunzip</code> (o <code>bunzip2</code> si se usó bzip2).</p>
+            <div class="code-block">
+                <code><span class="code-cmd">gunzip</span> archivo.txt.gz</code>
+            </div>
+
+            <div class="highlight-box">
+                <strong>¿Bzip2?</strong> Funciona exactamente igual (<code>bzip2 archivo.txt</code>), pero usa un algoritmo matemático distinto. Suele comprimir mejor los archivos muy grandes, pero tarda un poco más de tiempo. Genera la extensión <code>.bz2</code>.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: ZIP -->
+        <section class="card animate-on-scroll" id="zip">
+            <h2>03. Compresión General con `zip`</h2>
+            <p>El comando <code>zip</code> es más amigable si vienes de otros sistemas operativos. A diferencia de <code>gzip</code>, no borra el archivo original y necesita que le indiques cómo se llamará el archivo final.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># zip [nombre_del_zip] [archivos_a_comprimir]</span><br>
+<span class="code-cmd">zip</span> copia.zip archivo1.txt archivo2.txt</code>
+            </div>
+
+            <h3>Comprimir Carpetas Recursivamente</h3>
+            <p>Si quieres comprimir una carpeta completa, debes usar la bandera <code>-r</code> (recursivo).</p>
+            <div class="code-block">
+                <code><span class="code-cmd">zip</span> -r respaldo_total.zip /home/usuario/documentos</code>
+            </div>
+
+            <p>Para extraer su contenido, utilizamos simplemente el comando <strong><code>unzip</code></strong>.</p>
+        </section>
+
+        <!-- SECCIÓN 4: TAR.GZ -->
+        <section class="card animate-on-scroll" id="tar-gz">
+            <h2>04. El Combo Maestro de Linux (`tar.gz`)</h2>
+            <p>En el capítulo anterior vimos que <code>tar</code> solo empaquetaba (<code>cvf</code>) y no comprimía. Para solucionar esto y no tener que correr dos comandos separados, Linux permite que <code>tar</code> llame a <code>gzip</code> internamente agregando la letra <strong><code>z</code></strong>.</p>
+
+            <div class="highlight-box warning">
+                Este es el estándar definitivo en servidores Linux. Verás la extensión <code>.tar.gz</code> (o <code>.tgz</code>) en casi todos los códigos fuente de internet.
+            </div>
+
+            <div class="code-block">
+                <code><span class="code-comment"># c (create), v (verbose), z (usa GZIP), f (file).</span><br>
+<span class="code-cmd">tar</span> cvzf proyecto_comprimido.tar.gz /carpeta_proyecto/<br><br>
+<span class="code-comment"># Para extraerlo, cambiamos la 'c' por la 'x' (eXtract) manteniendo la 'z'</span><br>
+<span class="code-cmd">tar</span> xvzf proyecto_comprimido.tar.gz</code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Practica la compresión individual con Gzip y el empaquetado comprimido universal con Tar.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Compresión iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Archivos locales: reporte.txt (10MB), fotos/ (Carpeta)</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('gzip_normal')">gzip reporte.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('gunzip_cmd')">gunzip reporte.txt.gz</button>
+                    <button class="btn-term" onclick="runSimCommand('zip_r')">zip -r backup.zip fotos/</button>
+                    <button class="btn-term" onclick="runSimCommand('tar_z')">tar cvzf todo.tar.gz *</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        let gzipState = false;
+        const termBody = document.getElementById('term-body');
+
+        function appendTerm(command, output, isError=false) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'gzip_normal':
+                    if(!gzipState) {
+                        appendTerm("gzip reporte.txt", "<span style='color:var(--text-muted)'>(reporte.txt comprimido a reporte.txt.gz y archivo original borrado)</span>");
+                        gzipState = true;
+                    } else {
+                        appendTerm("gzip reporte.txt", "gzip: reporte.txt: No such file or directory", true);
+                    }
+                    break;
+                case 'gunzip_cmd':
+                    if(gzipState) {
+                        appendTerm("gunzip reporte.txt.gz", "<span style='color:var(--text-muted)'>(reporte.txt.gz descomprimido y restaurado a reporte.txt)</span>");
+                        gzipState = false;
+                    } else {
+                        appendTerm("gunzip reporte.txt.gz", "gunzip: reporte.txt.gz: No such file or directory", true);
+                    }
+                    break;
+                case 'zip_r':
+                    appendTerm("zip -r backup.zip fotos/", "  adding: fotos/ (stored 0%)\n  adding: fotos/img1.jpg (deflated 12%)\n  adding: fotos/img2.png (deflated 5%)");
+                    break;
+                case 'tar_z':
+                    let fileStatus = gzipState ? "reporte.txt.gz" : "reporte.txt";
+                    appendTerm("tar cvzf todo.tar.gz *", `${fileStatus}\nfotos/\nfotos/img1.jpg\nfotos/img2.png\n<span style='color:var(--text-muted)'>(Archivo todo.tar.gz creado con éxito)</span>`);
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es la limitación principal de los compresores nativos de Linux (gzip y bzip2) comparados con el formato ZIP de Windows?", opts: ["Son más lentos.", "Solo pueden ejecutarse como Root.", "No pueden comprimir directorios enteros ni múltiples archivos en uno solo por sí mismos; solo comprimen ficheros de uno en uno.", "No tienen algoritmo de compresión real."], ans: 2, exp: "Por su filosofía modular, gzip solo 'encoje' un archivo. Para encoger una carpeta entera, primero debes usar 'tar' para convertirla en un solo archivo." },
+            { q: "2. Ejecutas el comando 'gzip documento.txt'. ¿Qué ocurre con el archivo original en el disco duro?", opts: ["Se mantiene intacto y se crea una copia extra llamada documento.zip.", "Se oculta del sistema.", "Linux lo ELIMINA automáticamente de la carpeta, dejando únicamente su versión comprimida (documento.txt.gz).", "Queda bloqueado para edición."], ans: 2, exp: "Este es el comportamiento destructivo por defecto de gzip. Si deseas conservar el original, debes agregar la bandera '-k' (keep)." },
+            { q: "3. ¿Qué comando específico debes utilizar para revertir el proceso y descomprimir un archivo con extensión '.gz'?", opts: ["unzip", "tar x", "gunzip", "extract-gz"], ans: 2, exp: "El comando gunzip (o gzip -d) desempaqueta el archivo, restaurando su tamaño y eliminando el archivo comprimido del disco." },
+            { q: "4. Estás usando el comando 'zip' para comprimir una carpeta llamada 'archivos'. Al hacerlo, notas que el zip resultante está vacío y no incluyó los archivos de adentro. ¿Qué bandera olvidaste?", opts: ["-f (force)", "-r (recursivo)", "-a (all)", "-c (compress)"], ans: 1, exp: "Sin la bandera '-r', el comando zip solo empaquetará el nombre del directorio vacío, ignorando su contenido interno." },
+            { q: "5. ¿Qué extensión de archivo produce el comando 'bzip2' y cuál es su característica frente a gzip?", opts: [".tar - Es más rápido.", ".zip - Es compatible con Windows.", ".bz2 - Utiliza un algoritmo diferente que suele comprimir mejor (archivos más pequeños) a costa de requerir un poco más de tiempo de CPU.", ".rar - Divide el archivo en partes."], ans: 2, exp: "Bzip2 es muy popular cuando el tamaño del archivo resultante es crítico, por ejemplo, al subir respaldos enormes a la nube." },
+            { q: "6. Para no tener que empaquetar con 'tar' y luego comprimir con 'gzip' en dos pasos separados, ¿qué letra (modificador) le agregas al comando 'tar' para que haga ambas cosas a la vez?", opts: ["c", "z", "x", "p"], ans: 1, exp: "La letra 'z' le indica al comando tar que pase el paquete final a través de la herramienta gzip antes de guardarlo en el disco." },
+            { q: "7. ¿Cuál es el comando maestro definitivo para crear un respaldo comprimido (tar.gz) de un directorio entero en Linux?", opts: ["tar cz directorio/", "tar cvzf backup.tar.gz directorio/", "gzip -tar backup.gz directorio/", "zip -tar backup.zip directorio/"], ans: 1, exp: "Las letras c (crear), v (verboso), z (comprimir gzip) y f (archivo) forman el bloque estándar de Sysadmin." },
+            { q: "8. ¿Qué significa la extensión '.tgz' que encuentras a menudo al descargar programas para Linux en internet?", opts: ["Target Zipped.", "Es exactamente lo mismo que '.tar.gz', solo que abreviado en tres letras por las antiguas limitaciones de sistemas operativos viejos.", "Es un formato exclusivo de Ubuntu.", "Significa Text Gzip."], ans: 1, exp: "Tanto .tar.gz como .tgz son tratados idénticamente por el comando tar." },
+            { q: "9. Tienes el archivo 'respaldo.tar.gz' y necesitas extraerlo. ¿Qué comando utilizas?", opts: ["gunzip respaldo.tar.gz", "unzip respaldo.tar.gz", "tar xvzf respaldo.tar.gz", "extract respaldo.tar.gz"], ans: 2, exp: "Debes usar tar con la bandera 'x' (extract), y como el archivo está comprimido, mantener la 'z' para que tar sepa que debe descomprimirlo primero." },
+            { q: "10. Te enviaron un archivo 'documentos.zip' desde una computadora con Windows. ¿Qué comando nativo de Linux usas para extraer su contenido de forma segura?", opts: ["tar xzf documentos.zip", "gunzip documentos.zip", "unzip documentos.zip", "extract-zip documentos.zip"], ans: 2, exp: "Linux trae integradas las herramientas 'zip' y 'unzip' precisamente para garantizar la compatibilidad con el mundo exterior." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
+"""
+    return html_content
+}I'm having a hard time fulfilling your request. Can I help you with something else instead?
+http://googleusercontent.com/youtube_content/1

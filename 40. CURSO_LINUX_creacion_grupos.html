@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXXVI - Gestión de Grupos</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#group">1. El Fichero group</a></li>
+                <li><a href="#comando-id">2. Tu Tarjeta de Identidad</a></li>
+                <li><a href="#estrategia">3. Estrategia Corporativa</a></li>
+                <li><a href="#groupadd">4. Creación (groupadd)</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXXVI: <span>Creación de Grupos (groupadd)</span></h1>
+            <p>Descubre el último pilar de la gestión de identidades en Linux. Aprende por qué las empresas crean los equipos de trabajo antes de contratar al personal, y cómo forzar los identificadores de red con precisión quirúrgica.</p>
+        </section>
+
+        <!-- SECCIÓN 1: GROUP -->
+        <section class="card animate-on-scroll" id="group">
+            <h2>01. La Base de Datos de Grupos (`/etc/group`)</h2>
+            <p>El tercer archivo fundamental para administrar la seguridad del sistema (junto a <code>passwd</code> y <code>shadow</code>) es <code>/etc/group</code>. Este archivo define los equipos de trabajo y quién pertenece a ellos.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">cat</span> /etc/group</code>
+            </div>
+
+            <p>Su estructura está separada por dos puntos (<code>:</code>) y se divide en 4 campos:</p>
+            <ol>
+                <li><strong>Nombre del Grupo:</strong> Ej. <code>desarrolladores</code>.</li>
+                <li><strong>Contraseña (x):</strong> Una herencia antigua que casi ya no se utiliza.</li>
+                <li><strong>GID (Group ID):</strong> El número identificador vital para el Kernel.</li>
+                <li><strong>Miembros:</strong> Una lista separada por comas de todos los usuarios que tienen a este grupo como su grupo <em>secundario</em>.</li>
+            </ol>
+        </section>
+
+        <!-- SECCIÓN 2: ID -->
+        <section class="card animate-on-scroll" id="comando-id">
+            <h2>02. La Tarjeta de Identidad (`id`)</h2>
+            <p>Si quieres saber de un solo vistazo todos los clanes a los que pertenece tu usuario sin tener que rebuscar manualmente en el archivo, el comando <code>id</code> es tu mejor herramienta.</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">id</span><br>
+<span class="code-comment">> uid=1000(usuario) gid=1000(usuario) groups=1000(usuario),27(sudo),100(users)</span></code>
+            </div>
+            
+            <p>Un usuario solo tiene <strong>un</strong> grupo principal (el que se le asigna al nacer, su GID), pero puede pertenecer a decenas de grupos secundarios (groups) para heredar permisos especiales, como el poder de usar <code>sudo</code>.</p>
+        </section>
+
+        <!-- SECCIÓN 3: ESTRATEGIA -->
+        <section class="card animate-on-scroll" id="estrategia">
+            <h2>03. La Estrategia Corporativa</h2>
+            <p>Por defecto, cuando creas un usuario nuevo en Linux (ej. "Carlos"), el sistema crea automáticamente un grupo cerrado y personal que también se llama "Carlos". Esto no es útil en un servidor de empresa.</p>
+
+            <div class="highlight-box">
+                <strong>Buena Práctica Sysadmin:</strong> Primero se construyen los "edificios" (los Grupos), y luego se trae a la "gente" (los Usuarios). Es decir, primero creamos los grupos <code>desarrollo</code>, <code>sistemas</code> y <code>testing</code>, para que cuando ingresemos usuarios nuevos, los asignemos directamente a su rol.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: GROUPADD -->
+        <section class="card animate-on-scroll" id="groupadd">
+            <h2>04. El Comando `groupadd`</h2>
+            <p>Como estamos modificando el esqueleto del sistema operativo, la creación de un grupo es una tarea estricta de administración y <strong>requiere el uso de sudo</strong>.</p>
+
+            <h3>Creación Automática</h3>
+            <p>Si lo dejas a su suerte, Linux le asignará al grupo el siguiente número (GID) disponible que esté por encima del 1000.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">sudo groupadd</span> desarrollo</code>
+            </div>
+
+            <h3>Creación Manual de Élite (-g)</h3>
+            <p>Para evitar inconsistencias en servidores grandes, los administradores serios siempre fuerzan un GID específico al crear un grupo usando la bandera <code>-g</code>.</p>
+            <div class="code-block">
+                <code><span class="code-comment"># Crea el grupo testing y oblígalo a usar el ID 3000</span><br>
+<span class="code-cmd">sudo groupadd</span> -g 3000 testing</code>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>Regla de los IDs:</strong> Nunca asignes a un grupo de trabajo humano un ID menor a 1000 (o 500 en distribuciones viejas). Esos números bajos son "sagrados" y están reservados para servicios internos del sistema operativo como el motor gráfico o el servidor web.
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Aplica las políticas corporativas creando y verificando grupos con identificadores forzados.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Base de Datos de Grupos iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('id_cmd')">id</button>
+                    <button class="btn-term" onclick="runSimCommand('groupadd_auto')">sudo groupadd desarrollo</button>
+                    <button class="btn-term" onclick="runSimCommand('groupadd_manual')">sudo groupadd -g 3000 testing</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_group')">cat /etc/group | tail -n 3</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+        let groupsDB = ["usuario:x:1000:"];
+        let nextGid = 1001;
+
+        function appendTerm(command, output, isError=false) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'id_cmd':
+                    appendTerm("id", "uid=1000(usuario) gid=1000(usuario) groups=1000(usuario),27(sudo),46(plugdev)");
+                    break;
+                case 'groupadd_auto':
+                    let existsAuto = groupsDB.some(g => g.startsWith("desarrollo:"));
+                    if(existsAuto) {
+                        appendTerm("sudo groupadd desarrollo", "groupadd: group 'desarrollo' already exists", true);
+                    } else {
+                        groupsDB.push(`desarrollo:x:${nextGid}:`);
+                        nextGid++;
+                        appendTerm("sudo groupadd desarrollo", "[sudo] password for usuario:\n<span style='color:var(--text-muted)'>* (contraseña aceptada) *</span>");
+                    }
+                    break;
+                case 'groupadd_manual':
+                    let existsMan = groupsDB.some(g => g.startsWith("testing:"));
+                    if(existsMan) {
+                        appendTerm("sudo groupadd -g 3000 testing", "groupadd: group 'testing' already exists", true);
+                    } else {
+                        groupsDB.push(`testing:x:3000:`);
+                        appendTerm("sudo groupadd -g 3000 testing", "[sudo] password for usuario:\n<span style='color:var(--text-muted)'>* (contraseña aceptada) *</span>");
+                    }
+                    break;
+                case 'cat_group':
+                    // Take up to the last 3 items
+                    let tailItems = groupsDB.slice(-3);
+                    appendTerm("cat /etc/group | tail -n 3", tailItems.join('\n'));
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿En qué archivo reside la lista de todos los grupos registrados actualmente en el sistema operativo?", opts: ["/var/groups", "/etc/passwd", "/etc/group", "/home/groups"], ans: 2, exp: "El archivo /etc/group complementa a /etc/passwd albergando las configuraciones y los IDs (GIDs) de los equipos de red." },
+            { q: "2. Si analizas una línea típica de /etc/group como 'desarrollo:x:1001:carlos,ana', ¿qué representa el número '1001'?", opts: ["La cantidad de archivos del grupo.", "El código GID (Group ID), el número con el cual el Kernel identifica realmente al grupo.", "El ID de la contraseña.", "El límite de usuarios permitidos."], ans: 1, exp: "Linux procesa matemáticas, no palabras. El nombre 'desarrollo' es para los humanos, el 1001 es para el Kernel." },
+            { q: "3. ¿Qué comando utilizas para visualizar al instante tu propio User ID (UID), tu Group ID principal (GID) y todos los demás grupos secundarios que posees en tu perfil?", opts: ["whoami", "id", "groups -all", "show user"], ans: 1, exp: "El comando 'id' consolida de inmediato toda tu información de permisos de red en una sola línea fácil de leer." },
+            { q: "4. En ambientes corporativos y empresariales de producción, ¿por qué es una excelente práctica crear los grupos ANTES de proceder a crear las cuentas de los usuarios?", opts: ["Porque Linux requiere que los grupos se hagan de noche.", "Porque de este modo, cuando crees a los nuevos empleados, puedes asignarlos directamente a los roles pre-existentes (como 'sistemas' o 'testing'), organizando los permisos desde el día cero.", "No importa el orden.", "Para ahorrar espacio en el disco duro."], ans: 1, exp: "Si dejas que Linux actúe por defecto, creará un grupo inútil y aislado por cada usuario nuevo, ensuciando la base de datos." },
+            { q: "5. ¿Cuál es la herramienta estándar universal para generar un nuevo grupo en la gran mayoría de distribuciones de Linux?", opts: ["newgroup", "groupadd", "mkgroup", "addgroup"], ans: 1, exp: "Aunque Debian/Ubuntu incluye un script más amigable llamado 'addgroup', 'groupadd' es el ejecutable base que encontrarás en cualquier servidor del mundo." },
+            { q: "6. Eres un usuario normal trabajando en un script e intentas escribir 'groupadd qa_team'. La consola te expulsa arrojando un error. ¿Por qué?", opts: ["Porque el comando no existe.", "Porque los nombres de grupo deben ir en mayúsculas.", "Porque alterar el esqueleto de grupos del sistema es una acción que modifica /etc/group y estrictamente requiere de elevación de privilegios usando 'sudo'.", "Porque te faltó especificar el archivo."], ans: 2, exp: "Todas las herramientas que terminen en 'add', 'mod' o 'del' que afecten a usuarios y grupos están protegidas por el anillo de administración." },
+            { q: "7. Si ejecutas 'sudo groupadd finanzas' de forma simple, ¿cómo decide Linux qué número GID asignarle al grupo?", opts: ["Le asigna el número 0.", "Pide al usuario que introduzca un número.", "Asigna automáticamente el siguiente GID secuencial que esté libre, usualmente comenzando a partir del número 1000.", "Le pone el GID del usuario root."], ans: 2, exp: "El sistema siempre auto-incrementará su contador interno si no lo obligas a hacer lo contrario." },
+            { q: "8. Ejecutas 'sudo groupadd -g 3000 testing'. ¿Cuál es el propósito exacto de la bandera '-g'?", opts: ["Generate (Generar en silencio).", "Global (Hacer el grupo global).", "Gid (Obligar al sistema a asignarle exactamente el ID numérico '3000' al nuevo grupo).", "Grant (Conceder permisos)."], ans: 2, exp: "La bandera -g (Gid) es la herramienta de control quirúrgico para forzar el identificador deseado." },
+            { q: "9. ¿Por qué un administrador de sistemas experimentado preferiría usar el modificador '-g' para crear sus grupos corporativos en lugar de dejar que Linux asigne el número?", opts: ["Porque es obligatorio por la ley de GNU.", "Para mantener la consistencia en la red. Si el grupo 'desarrollo' es el GID 3000 en el servidor web, y también el GID 3000 en el servidor de base de datos, los permisos de red nunca entrarán en conflicto.", "Para ocultar el grupo de la tabla /etc/group.", "Para que se procese más rápido."], ans: 1, exp: "Cuando tienes cientos de máquinas trabajando juntas (ej. con sistemas como LDAP o NFS), que los IDs numéricos coincidan es de vida o muerte para los permisos de archivos." },
+            { q: "10. Como regla general de administración, ¿por qué jamás deberías asignarle manualmente a un equipo de empleados un GID como el número '15' o el '200'?", opts: ["Porque son de mala suerte en programación.", "Porque el sistema no admite números de 2 cifras.", "Porque todos los IDs por debajo del 1000 (o 500 en distros antiguas) están reservados de fábrica como 'cuentas sagradas' para los demonios internos y servicios del sistema operativo (como audio, impresoras, web).", "Porque esos grupos ya están llenos."], ans: 2, exp: "Invadir la zona baja de IDs numéricos podría hacer que tus empleados hereden derechos sobre procesos vitales de la máquina." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

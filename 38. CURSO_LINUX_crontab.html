@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXXIV - Trabajos Programados (CRONTAB)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); }
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; }
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-danger { color: var(--accent); border-color: var(--accent); }
+        .btn-term.btn-danger:hover { background-color: var(--accent); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#concepto">1. Cron y Crontab</a></li>
+                <li><a href="#anatomia">2. Los 5 Asteriscos</a></li>
+                <li><a href="#operadores">3. Rangos y Listas</a></li>
+                <li><a href="#gestion">4. Gestión de Tareas</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXXIV: <span>Programación de Tareas (CRONTAB)</span></h1>
+            <p>Automatiza tu sistema como un profesional. Aprende a utilizar el "reloj despertador" interno de Linux para que el servidor ejecute respaldos, limpiezas y scripts de forma automática de día o de noche.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTO -->
+        <section class="card animate-on-scroll" id="concepto">
+            <h2>01. El Demonio `cron` y el comando `crontab`</h2>
+            <p>La automatización en Linux descansa sobre un proceso de sistema (demonio) llamado <strong><code>cron</code></strong>. Este proceso se despierta cada minuto exacto, revisa una lista de tareas y verifica si es el momento de ejecutar alguna.</p>
+
+            <p>Para añadir o quitar tareas de esa lista, los usuarios utilizamos el comando <strong><code>crontab</code></strong> (Cron Table).</p>
+
+            <div class="highlight-box warning">
+                <strong>Regla de Oro de Cron:</strong> Las tareas programadas se ejecutan <em>"a ciegas"</em> en el fondo. No tienen una pantalla ni un teclado conectado. Si tu tarea produce texto o errores y no usas la redirección (<code>&gt;&gt;</code>) para enviarlos a un archivo de registro (log), perderás esa información para siempre.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: ANATOMÍA -->
+        <section class="card animate-on-scroll" id="anatomia">
+            <h2>02. Anatomía de una Tarea (Los 5 Asteriscos)</h2>
+            <p>Un archivo Crontab es un archivo de texto plano. Cada línea es una tarea independiente. Su estructura exige <strong>5 campos de tiempo obligatorios</strong>, seguidos del comando a ejecutar.</p>
+
+            <div class="code-block">
+                <code>*  *  *  *  *  [comando]</code>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Posición</th>
+                            <th>Significado</th>
+                            <th>Rango Permitido</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1er Asterisco</td>
+                            <td><strong>Minuto</strong></td>
+                            <td>0 a 59</td>
+                        </tr>
+                        <tr>
+                            <td>2do Asterisco</td>
+                            <td><strong>Hora</strong></td>
+                            <td>0 a 23</td>
+                        </tr>
+                        <tr>
+                            <td>3er Asterisco</td>
+                            <td><strong>Día del Mes</strong></td>
+                            <td>1 a 31</td>
+                        </tr>
+                        <tr>
+                            <td>4to Asterisco</td>
+                            <td><strong>Mes</strong></td>
+                            <td>1 a 12 (o JAN-DEC)</td>
+                        </tr>
+                        <tr>
+                            <td>5to Asterisco</td>
+                            <td><strong>Día de la Semana</strong></td>
+                            <td>0 a 6 (0 es Domingo)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p><em>Un asterisco (<code>*</code>) significa "Todos" (Ej: todos los meses, todos los días).</em></p>
+        </section>
+
+        <!-- SECCIÓN 3: OPERADORES -->
+        <section class="card animate-on-scroll" id="operadores">
+            <h2>03. Operadores Especiales</h2>
+            <p>Para no escribir una línea por cada hora, Cron soporta operadores lógicos para crear intervalos.</p>
+
+            <ul>
+                <li><strong>Coma <code>,</code> (Lista):</strong> Selecciona valores específicos. Ej: <code>1,5,10</code> en la casilla de los minutos significa "Ejecutar en el minuto 1, el 5 y el 10".</li>
+                <li><strong>Guion <code>-</code> (Rango):</strong> Crea un bloque continuo. Ej: <code>6-9</code> en la casilla de las horas significa "Ejecutar a las 6, 7, 8 y 9 AM".</li>
+            </ul>
+
+            <div class="code-block">
+                <span class="code-comment"># Ejecuta un backup todos los días, solo a las 12:00 PM (Mediodía)</span><br>
+                <code><span style="color:var(--accent)">0 12 * * *</span> tar cvzf /tmp/backup.tar.gz /home/usuario/</code><br><br>
+                <span class="code-comment"># Escribe la hora en un archivo todos los Lunes(1) y Viernes(5), a las 8:30 AM</span><br>
+                <code><span style="color:var(--accent)">30 8 * * 1,5</span> date >> /tmp/registro_tiempo.txt</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: GESTIÓN -->
+        <section class="card animate-on-scroll" id="gestion">
+            <h2>04. Gestión de Tareas (Banderas)</h2>
+            <p>Para manipular tu lista de tareas, el comando <code>crontab</code> utiliza tres banderas principales:</p>
+
+            <ul>
+                <li><code><span class="code-cmd">crontab -l</span></code> (List): Imprime en pantalla todas las tareas que tienes programadas actualmente.</li>
+                <li><code><span class="code-cmd">crontab -e</span></code> (Edit): Abre tu tabla de cron en un editor de texto (como <code>nano</code>) para añadir o modificar líneas. Al guardar y cerrar, Cron actualiza el sistema automáticamente.</li>
+                <li><code><span class="code-cmd">crontab -r</span></code> (Remove): <strong>CUIDADO.</strong> Elimina por completo tu tabla de cron y borra todas tus tareas programadas. <em>(Usa <code>-r -i</code> para que al menos te pida confirmación antes de borrar)</em>.</li>
+            </ul>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Carga un archivo crontab personalizado y audita los registros (logs) resultantes.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador CRON iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Tienes un archivo llamado 'mi_cron.txt' en tu directorio con la línea: '* * * * * date >> /tmp/fecha.log'</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('cron_list_empty')">crontab -l</button>
+                    <button class="btn-term" onclick="runSimCommand('cron_load')">crontab mi_cron.txt</button>
+                    <button class="btn-term" onclick="runSimCommand('cron_list_full')">crontab -l</button>
+                    <button class="btn-term" onclick="runSimCommand('cat_log')">cat /tmp/fecha.log</button>
+                    <button class="btn-term btn-danger" onclick="runSimCommand('cron_remove')">crontab -r</button>
+                    <button class="btn-term" onclick="runSimCommand('clear')" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+        let cronLoaded = false;
+        let readCount = 0;
+
+        function appendTerm(command, output, isError=false) {
+            const promptStr = `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+            const prompt = document.createElement('div');
+            prompt.innerHTML = promptStr + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'cron_list_empty':
+                    if (cronLoaded) {
+                        appendTerm("crontab -l", "* * * * * date >> /tmp/fecha.log");
+                    } else {
+                        appendTerm("crontab -l", "no crontab for usuario");
+                    }
+                    break;
+                case 'cron_load':
+                    cronLoaded = true;
+                    appendTerm("crontab mi_cron.txt", "");
+                    break;
+                case 'cron_list_full':
+                    if (cronLoaded) {
+                        appendTerm("crontab -l", "* * * * * date >> /tmp/fecha.log");
+                    } else {
+                        appendTerm("crontab -l", "no crontab for usuario");
+                    }
+                    break;
+                case 'cat_log':
+                    if (cronLoaded) {
+                        readCount++;
+                        let logText = "";
+                        let baseTime = new Date("2026-07-30T19:57:00").getTime();
+                        for (let i = 0; i < readCount; i++) {
+                            let simulatedDate = new Date(baseTime + (i * 60000)).toString().split("GMT")[0];
+                            logText += `${simulatedDate}\n`;
+                        }
+                        appendTerm("cat /tmp/fecha.log", logText.trim());
+                    } else {
+                        appendTerm("cat /tmp/fecha.log", "cat: /tmp/fecha.log: No such file or directory", true);
+                    }
+                    break;
+                case 'cron_remove':
+                    cronLoaded = false;
+                    readCount = 0;
+                    appendTerm("crontab -r", "");
+                    break;
+                case 'clear':
+                    termBody.innerHTML = '';
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es la diferencia fundamental entre 'cron' y 'crontab'?", opts: ["cron es para administradores, crontab es para usuarios.", "cron borra archivos, crontab los crea.", "cron es el demonio (proceso de fondo) invisible que ejecuta las tareas, y crontab es el comando y archivo de texto usado para programarlas.", "No hay diferencia, son sinónimos."], ans: 2, exp: "El demonio cron lee pasivamente las tablas (crontabs) generadas por los usuarios." },
+            { q: "2. La sintaxis de una tarea de crontab requiere de una serie estricta de asteriscos antes del comando. ¿Cuántos son obligatorios para un usuario estándar?", opts: ["3", "4", "5", "6"], ans: 2, exp: "Los cinco campos son obligatorios: Minuto, Hora, Día del mes, Mes y Día de la semana." },
+            { q: "3. ¿Qué representa exactamente la expresión '* * * * *' en un archivo crontab?", opts: ["Nunca ejecutar.", "Ejecutar una vez al día.", "Ejecutar en cualquier minuto, de cualquier hora, de cualquier día, de cualquier mes. Es decir, ejecutar CADA MINUTO.", "Ejecutar al inicio del sistema."], ans: 2, exp: "El asterisco funciona como comodín universal. Cinco comodines significan la máxima frecuencia posible para cron (cada 60 segundos)." },
+            { q: "4. Si programas una tarea utilizando la línea '0 12 * * * backup.sh', ¿cuándo se ejecutará el script?", opts: ["Cada 12 minutos.", "Solo a las 12 de la medianoche.", "Todos los días exactamente a las 12:00 PM (Mediodía).", "El día 12 de cada mes."], ans: 2, exp: "Minuto 0, Hora 12. Los demás comodines aseguran que ocurra todos los días del mes y de la semana." },
+            { q: "5. Quieres ejecutar una limpieza de caché a las 6 AM, 10 AM y 4 PM (16:00). Utilizando el operador de listas, ¿cómo escribes la sección de la hora?", opts: ["0 6-16 * * *", "0 6+10+16 * * *", "0 6,10,16 * * *", "0 6|10|16 * * *"], ans: 2, exp: "La coma (,) permite listar valores específicos individuales sin ejecutar las horas intermedias." },
+            { q: "6. Ejecutas 'crontab -l'. ¿Qué información obtienes?", opts: ["Una lista de los procesos zombies del sistema.", "Un reporte de uso de disco.", "Abre el editor de texto.", "Imprime en pantalla la lista de todos los trabajos que el usuario actual tiene programados."], ans: 3, exp: "La bandera -l (list) te permite auditar visualmente tu tabla de tareas sin riesgo a editarla por accidente." },
+            { q: "7. ¿Por qué es EXTREMADAMENTE PELIGROSO usar el comando 'crontab -r' si no estás concentrado?", opts: ["Porque formatea el disco.", "Porque reinicia el servidor de producción.", "Porque borra (Remove) completa e irreversiblemente TODO tu archivo crontab y todas tus tareas programadas sin pedir confirmación (a menos que añadas la bandera -i).", "Porque bloquea tu usuario."], ans: 2, exp: "Un simple error de tipeo (escribir -r en lugar de -e) puede borrar el trabajo de meses. Siempre respalda tu crontab." },
+            { q: "8. Cuando un trabajo programado se ejecuta a través de Cron, ¿por qué es CRÍTICO utilizar los operadores de redirección (ej. '>> /tmp/log.txt') al final del comando?", opts: ["Porque si no, cron gasta mucha memoria.", "Porque los trabajos de cron se ejecutan 'a ciegas' en segundo plano sin pantalla conectada. Si el comando produce texto de salida o errores, estos se perderán en el vacío si no los rediriges a un archivo.", "Porque la redirección acelera el proceso.", "No es crítico, cron lo guarda automáticamente."], ans: 1, exp: "Un administrador ciego no puede diagnosticar fallos. Todo script de cron debe arrojar sus eventos a un Log." },
+            { q: "9. ¿Cuál es el editor de texto que se abre por defecto en muchos sistemas cuando utilizas la bandera de edición segura 'crontab -e'?", opts: ["Word", "Notepad", "El editor por defecto del sistema (frecuentemente 'nano' o 'vi').", "EditPad"], ans: 2, exp: "En lugar de sobreescribir el archivo a ciegas, -e te permite usar un editor visual como nano para agregar tareas línea por línea." },
+            { q: "10. Existe un archivo global llamado '/etc/crontab' que administran los superusuarios. ¿Qué campo EXTRA tiene este archivo global que los crontabs normales de usuario NO tienen?", opts: ["Un sexto campo justo antes del comando para especificar con qué USUARIO (ej. root) se debe ejecutar la tarea.", "El año de ejecución.", "Los segundos.", "Una contraseña."], ans: 0, exp: "Como es un archivo de todo el sistema, cron necesita saber qué nivel de privilegios debe usar para lanzar la orden." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

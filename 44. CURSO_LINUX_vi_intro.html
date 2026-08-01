@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XL - Editor VI (Introducción)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .vi-container { display: none; height: 100%; flex-direction: column; justify-content: space-between; font-family: monospace;}
+        .vi-content { flex-grow: 1; outline: none; position: relative;}
+        .vi-statusbar { background-color: var(--text-main); color: var(--bg-main); padding: 2px 8px; font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between;}
+        .vi-cursor { background-color: rgba(255,255,255,0.7); color: black; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#concepto">1. El Editor Universal</a></li>
+                <li><a href="#modos">2. La Filosofía de los Dos Modos</a></li>
+                <li><a href="#navegacion">3. Navegación en Modo Comando</a></li>
+                <li><a href="#terminal">4. Terminal Simulada VI</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XL: <span>Introducción al Editor VI</span></h1>
+            <p>Conoce la herramienta de supervivencia definitiva del Sysadmin. Aprende a editar archivos de configuración directamente desde la consola, sin depender jamás de un entorno gráfico o un ratón.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTO -->
+        <section class="card animate-on-scroll" id="concepto">
+            <h2>01. El Editor Universal (`vi` / `vim`)</h2>
+            <p>En el mundo laboral, los servidores de producción no tienen escritorio, ni ventanas, ni ratón. Se operan 100% por consola. Por lo tanto, editores de texto como <em>Notepad</em>, <em>Gedit</em> o <em>VSCode</em> son inútiles allí.</p>
+
+            <p>El estándar absoluto de la industria es <strong><code>vi</code></strong> (o su versión mejorada, <strong><code>vim</code></strong> - <em>Vi IMproved</em>). Estés en Linux, Solaris, HP-UX o macOS, <code>vi</code> siempre estará preinstalado esperándote.</p>
+
+            <div class="code-block">
+                <span class="code-comment"># Abrir o crear un archivo de texto</span><br>
+                <code><span class="code-cmd">vi</span> configuracion.txt</code>
+            </div>
+            <p><em>(Si el archivo no existe, vi abrirá una pantalla negra y lo creará en memoria al momento de guardar).</em></p>
+        </section>
+
+        <!-- SECCIÓN 2: MODOS -->
+        <section class="card animate-on-scroll" id="modos">
+            <h2>02. La Filosofía de los Dos Modos</h2>
+            <p>El error más común de un principiante es abrir <code>vi</code> e intentar escribir la palabra "hola". Inmediatamente la pantalla hace cosas raras y el texto se borra. ¿Por qué?</p>
+
+            <div class="highlight-box warning">
+                Porque a diferencia de Word, <code>vi</code> opera bajo una estricta dualidad: <strong>Modo Comando</strong> y <strong>Modo Edición (Inserción)</strong>.
+            </div>
+
+            <ul>
+                <li><strong>Modo Comando (Por Defecto):</strong> Cuando abres un archivo, entras aquí. Tu teclado <em>no es una máquina de escribir</em>, es un panel de control. Cada letra que presionas es una orden (borrar línea, copiar, pegar, mover el cursor).</li>
+                <li><strong>Modo Edición:</strong> Es el modo donde el teclado sí funciona para inyectar letras en el documento. (Se accede presionando teclas específicas como 'i' de <em>insert</em>, que veremos en la próxima lección).</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 3: NAVEGACION -->
+        <section class="card animate-on-scroll" id="navegacion">
+            <h2>03. Navegación en Modo Comando</h2>
+            <p>Aunque hoy en día <code>vim</code> soporta las flechas de dirección de tu teclado, es historia y cultura general de Unix conocer cómo se movían los ingenieros en los teclados antiguos (que no tenían flechas).</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tecla</th>
+                            <th>Acción de Movimiento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>h</code>, <code>j</code>, <code>k</code>, <code>l</code></td>
+                            <td>Izquierda (h), Abajo (j), Arriba (k), Derecha (l).</td>
+                        </tr>
+                        <tr>
+                            <td><code>w</code></td>
+                            <td>Salta hacia adelante <strong>palabra por palabra</strong> (Word).</td>
+                        </tr>
+                        <tr>
+                            <td><code>b</code></td>
+                            <td>Salta hacia atrás <strong>palabra por palabra</strong> (Back).</td>
+                        </tr>
+                        <tr>
+                            <td><code>$</code></td>
+                            <td>Salta inmediatamente al <strong>Final</strong> absoluto de la línea actual.</td>
+                        </tr>
+                        <tr>
+                            <td><code>^</code></td>
+                            <td>Salta inmediatamente al <strong>Principio</strong> de la línea actual.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p><em>Recuerda: Solo puedes presionar estas teclas si estás en el Modo Comando.</em></p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada `VI`</h2>
+            <p>Usa los botones para enviar pulsaciones de teclas y observa cómo se desplaza el cursor por el documento en el Modo Comando de <code>vi</code>.</p>
+            
+            <div class="terminal-container" style="height:400px; display:flex; flex-direction:column;">
+                <div class="terminal-header" style="flex-shrink:0;">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r" onclick="closeVi()"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                
+                <!-- Normal bash view -->
+                <div id="bash-view" class="terminal-body" style="flex-grow:1; display:flex;">
+                    <div class="term-output-line">Entorno Bash. Ingresa a VI para editar.</div><br>
+                </div>
+                
+                <!-- VI Emulator View -->
+                <div id="vi-view" class="vi-container">
+                    <div class="vi-content" id="vi-text-area" tabindex="0">
+                    </div>
+                    <div class="vi-statusbar" id="vi-status">
+                        <span>"lorem.txt" 3L, 102C</span>
+                        <span>1,1</span>
+                    </div>
+                </div>
+
+                <div class="terminal-controls" id="term-controls" style="flex-shrink:0;">
+                    <button class="btn-term" id="btn-start" onclick="openVi()">vi lorem.txt</button>
+                    <!-- VI movement controls -->
+                    <button class="btn-term" id="btn-h" style="display:none" onclick="sendViKey('h')">h (Izquierda)</button>
+                    <button class="btn-term" id="btn-j" style="display:none" onclick="sendViKey('j')">j (Abajo)</button>
+                    <button class="btn-term" id="btn-k" style="display:none" onclick="sendViKey('k')">k (Arriba)</button>
+                    <button class="btn-term" id="btn-l" style="display:none" onclick="sendViKey('l')">l (Derecha)</button>
+                    <button class="btn-term" id="btn-w" style="display:none" onclick="sendViKey('w')">w (Next Word)</button>
+                    <button class="btn-term" id="btn-b" style="display:none" onclick="sendViKey('b')">b (Prev Word)</button>
+                    <button class="btn-term" id="btn-dollar" style="display:none" onclick="sendViKey('$')">$ (End Line)</button>
+                    <button class="btn-term" id="btn-caret" style="display:none" onclick="sendViKey('^')">^ (Start Line)</button>
+                    <button class="btn-term" id="btn-esc" style="display:none; color:var(--accent); border-color:var(--accent)" onclick="closeVi()">Salir de VI</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR VI ---
+        const bashView = document.getElementById('bash-view');
+        const viView = document.getElementById('vi-view');
+        const btnStart = document.getElementById('btn-start');
+        
+        const viBtns = ['btn-h','btn-j','btn-k','btn-l','btn-w','btn-b','btn-dollar','btn-caret','btn-esc'];
+        
+        const mockLines = [
+            "Linux es un sistema operativo asombroso.",
+            "En el mundo de los servidores no hay ratones.",
+            "Debes dominar la terminal para sobrevivir."
+        ];
+        
+        let curRow = 0;
+        let curCol = 0;
+
+        function getPrompt() { return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `; }
+
+        function appendBash(command) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            bashView.appendChild(prompt);
+            bashView.scrollTop = bashView.scrollHeight;
+        }
+
+        function openVi() {
+            appendBash("vi lorem.txt");
+            bashView.style.display = 'none';
+            btnStart.style.display = 'none';
+            viView.style.display = 'flex';
+            viBtns.forEach(id => document.getElementById(id).style.display = 'inline-block');
+            
+            curRow = 0; curCol = 0;
+            renderVi();
+        }
+
+        function closeVi() {
+            if(viView.style.display === 'flex') {
+                viView.style.display = 'none';
+                bashView.style.display = 'flex';
+                btnStart.style.display = 'inline-block';
+                viBtns.forEach(id => document.getElementById(id).style.display = 'none');
+                appendBash(""); // New prompt line after closing vi
+            }
+        }
+
+        function renderVi() {
+            const textArea = document.getElementById('vi-text-area');
+            let html = "";
+            for(let r=0; r<mockLines.length; r++) {
+                let line = mockLines[r];
+                let lineHtml = "";
+                for(let c=0; c<line.length; c++) {
+                    if(r === curRow && c === curCol) {
+                        lineHtml += `<span class="vi-cursor">${line[c]}</span>`;
+                    } else {
+                        lineHtml += line[c];
+                    }
+                }
+                // Si el cursor está justo después del último caracter
+                if(r === curRow && curCol === line.length) {
+                    lineHtml += `<span class="vi-cursor">&nbsp;</span>`;
+                }
+                html += `<div>${lineHtml}</div>`;
+            }
+            // Filas vacías tipo vi
+            for(let i=0; i<3; i++) {
+                html += `<div style="color:var(--primary)">~</div>`;
+            }
+            textArea.innerHTML = html;
+            
+            // Actualizar status
+            document.getElementById('vi-status').innerHTML = `<span>"lorem.txt" ${mockLines.length}L</span><span>${curRow+1},${curCol+1}</span>`;
+        }
+
+        function sendViKey(key) {
+            let line = mockLines[curRow];
+            if(key === 'h') {
+                if(curCol > 0) curCol--;
+            } else if (key === 'l') {
+                if(curCol < line.length - 1) curCol++; // standard vi behavior avoids absolute end
+            } else if (key === 'j') {
+                if(curRow < mockLines.length - 1) {
+                    curRow++;
+                    if(curCol >= mockLines[curRow].length) curCol = Math.max(0, mockLines[curRow].length - 1);
+                }
+            } else if (key === 'k') {
+                if(curRow > 0) {
+                    curRow--;
+                    if(curCol >= mockLines[curRow].length) curCol = Math.max(0, mockLines[curRow].length - 1);
+                }
+            } else if (key === '$') {
+                curCol = Math.max(0, line.length - 1);
+            } else if (key === '^') {
+                curCol = 0;
+            } else if (key === 'w') {
+                // simple simulated jump forward
+                curCol += 5;
+                if(curCol >= line.length) {
+                    if(curRow < mockLines.length-1) { curRow++; curCol=0; }
+                    else { curCol = line.length - 1; }
+                }
+            } else if (key === 'b') {
+                // simple simulated jump backward
+                curCol -= 5;
+                if(curCol < 0) {
+                    if(curRow > 0) { curRow--; curCol = Math.max(0, mockLines[curRow].length-1); }
+                    else { curCol = 0; }
+                }
+            }
+            renderVi();
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Por qué es considerado un requisito obligatorio para un administrador de sistemas dominar el editor 'vi' (o 'vim')?", opts: ["Porque es el único editor que soporta colores.", "Porque en el entorno laboral real, los servidores Linux de producción rara vez tienen interfaz gráfica o soporte para ratón, lo que hace inútiles a los editores visuales modernos.", "Porque es el único editor gratuito.", "Porque compila código en C++."], ans: 1, exp: "Cuando te conectas por SSH a un servidor remoto, tu única ventana al mundo es la terminal negra. 'vi' es el rey de ese entorno." },
+            { q: "2. Escribes 'vi nuevodoc.txt' pero ese archivo no existía previamente en tu carpeta. ¿Qué hará el comando?", opts: ["Devolverá un error de 'File not found'.", "Creará un archivo corrupto.", "Abrirá una interfaz negra temporal. El sistema mantendrá el archivo en la memoria y procederá a crearlo físicamente en el disco en el momento en que guardes los cambios.", "Descargará el archivo de internet."], ans: 2, exp: "Esta es la forma rápida de crear archivos desde cero en el entorno Unix." },
+            { q: "3. ¿Cuál es el error conceptual más grande que comete un principiante la primera vez que entra al editor 'vi' intentando escribir un texto?", opts: ["Escribir en mayúsculas.", "Intentar guardar el archivo directamente.", "Tratar a 'vi' como el Bloc de Notas de Windows, olvidando que 'vi' entra por defecto en MODO COMANDO, donde las letras que tecleas no inyectan texto, sino que ejecutan órdenes (como borrar, copiar o saltar).", "No conectar el ratón."], ans: 2, exp: "La dualidad de modos (Comando vs Inserción) es la barrera de entrada y a la vez la mayor fortaleza de vi." },
+            { q: "4. En la configuración original de los antiguos terminales Unix (que no tenían teclado con flechas), ¿qué letra se utilizaba en el Modo Comando de vi para mover el cursor hacia ABAJO?", opts: ["h", "j", "k", "l"], ans: 1, exp: "La distribución clásica era: h(Izq), j(Abajo), k(Arriba), l(Der). Hoy en día puedes usar las flechas normales de tu teclado." },
+            { q: "5. Estás auditando una línea de configuración muy larga. Para no moverte carácter por carácter, presionas la tecla 'w'. ¿Qué hará el cursor?", opts: ["Guardará el archivo (Write).", "Saltará velozmente hacia adelante, palabra por palabra (Word).", "Borrará la palabra actual.", "Se irá a la ventana de Windows."], ans: 1, exp: "La navegación de Vim está optimizada para programadores. La tecla 'w' te permite cruzar líneas de código en saltos lógicos." },
+            { q: "6. Y si necesitas retroceder (hacia la izquierda) dando los mismos saltos de palabra en palabra, ¿qué tecla presionas?", opts: ["b (Back)", "r (Reverse)", "p (Previous)", "a (Ahead)"], ans: 0, exp: "La pareja 'w' y 'b' son el pan de cada día para navegar rápido en archivos de texto planos." },
+            { q: "7. Quieres agregar un comentario al final de una línea de código. Para no navegar lentamente, presionas una sola tecla mágica que te catapulta inmediatamente al Final Absoluto de la línea actual. ¿Qué símbolo es?", opts: ["& (Ampersand)", "* (Asterisco)", "$ (Signo de Dólar)", "# (Almohadilla)"], ans: 2, exp: "El dólar ($) es el atajo universal en las expresiones regulares y en 'vi' para denotar el 'final de la línea'." },
+            { q: "8. Te das cuenta que olvidaste un símbolo al principio del párrafo y necesitas saltar inmediatamente al inicio de la línea. ¿Qué tecla utilizas?", opts: ["< (Menor que)", "^ (Acento circunflejo o Caret)", "| (Tubería)", "@ (Arroba)"], ans: 1, exp: "Al igual que el dólar, el acento circunflejo (^) representa históricamente el ancla de inicio de una cadena en informática." },
+            { q: "9. ¿Qué indica la barra de estado inferior (status bar) en el entorno de 'vi' cuando mueves el cursor?", opts: ["La temperatura de la CPU.", "El nombre del archivo y la posición exacta del cursor en formato (Fila, Columna) o línea/carácter.", "La cantidad de virus encontrados.", "La contraseña del usuario."], ans: 1, exp: "Si el servidor tira un error en la línea 45 de un archivo de configuración, usarás esa barra de estado para orientarte al buscar el problema." },
+            { q: "10. Según la nomenclatura moderna de Linux, cuando escribes 'vi' en una distribución como Debian o Ubuntu, ¿qué programa se abre realmente en segundo plano?", opts: ["Visual Studio.", "Nano.", "Vim (Vi IMproved), que es una versión ampliada y enriquecida del 'vi' original de los años 70.", "Un visor de PDF."], ans: 2, exp: "Vim heredó todos los comandos de vi, pero le agregó colores de sintaxis y deshacer infinito, haciendo la vida del administrador mucho mejor." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

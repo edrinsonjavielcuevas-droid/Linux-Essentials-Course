@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XXXIII - Monitoreo en Vivo (WATCH)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; position: relative;}
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; white-space: pre-wrap; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-prompt-root { color: var(--accent); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        .watch-header { background-color: var(--text-main); color: var(--bg-main); padding: 2px 5px; font-weight: bold; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-danger { color: var(--accent); border-color: var(--accent); }
+        .btn-term.btn-danger:hover { background-color: var(--accent); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#concepto">1. El Comando watch</a></li>
+                <li><a href="#intervalos">2. Control de Tiempo (-n)</a></li>
+                <li><a href="#tuberias">3. Watch y las Tuberías (|)</a></li>
+                <li><a href="#casos">4. Casos de Uso Reales</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XXXIII: <span>Monitoreo en Vivo (WATCH)</span></h1>
+            <p>Aprende a transformar cualquier comando estático de Linux en un monitor de tablero en tiempo real. Descubre cómo vigilar la memoria, los archivos o los procesos de tu servidor como un auténtico Sysadmin.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTO -->
+        <section class="card animate-on-scroll" id="concepto">
+            <h2>01. Introducción al Monitoreo (`watch`)</h2>
+            <p>Muchos comandos en Linux (como <code>free</code> para ver la memoria RAM o <code>ls</code> para ver archivos) solo te dan una "fotografía" del momento exacto en que presionas Enter. Si quieres ver cómo cambian los valores, tendrías que ejecutar el comando una y otra vez.</p>
+
+            <div class="highlight-box">
+                El comando <strong><code>watch</code></strong> soluciona esto. Toma cualquier otro comando, limpia tu pantalla, lo ejecuta repetidamente y te muestra los cambios en tiempo real, convirtiendo tu consola en un panel de monitoreo ininterrumpido.
+            </div>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Monitorea el comando 'free' (uso de RAM). Por defecto se actualiza cada 2 segundos.</span><br>
+<span class="code-cmd">watch</span> free</code>
+            </div>
+            <p><em>Para salir de la pantalla de monitoreo y volver a tu terminal normal, simplemente presiona <strong>Ctrl + C</strong>.</em></p>
+        </section>
+
+        <!-- SECCIÓN 2: INTERVALOS -->
+        <section class="card animate-on-scroll" id="intervalos">
+            <h2>02. Control del Tiempo (`-n`)</h2>
+            <p>Por defecto, <code>watch</code> refresca la pantalla cada <strong>2.0 segundos</strong>. Si estás monitoreando algo muy crítico, puedes acelerar el refresco usando la bandera <code>-n</code> (n-seconds).</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Refrescar la vista del directorio cada 1 segundo (muy útil al esperar una descarga pesada)</span><br>
+<span class="code-cmd">watch</span> -n 1 ls -l</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: TUBERÍAS -->
+        <section class="card animate-on-scroll" id="tuberias">
+            <h2>03. El Problema de las Tuberías (|)</h2>
+            <p>Aquí es donde fallan muchos principiantes. Si quieres monitorear un comando complejo que usa tuberías (pipelines), por ejemplo: <code>ps -a | sort | tail -n 5</code>, el comando <code>watch</code> se confundirá.</p>
+
+            <div class="highlight-box warning">
+                Si escribes <code>watch ps -a | sort</code>, Linux creerá que quieres que <code>watch</code> vigile <em>solamente</em> el <code>ps -a</code>, y que la salida de toda esa pantalla interactiva sea enviada a <code>sort</code>. Esto destruirá la interfaz gráfica y fallará.
+            </div>
+
+            <h3>La Solución: Las Comillas</h3>
+            <p>Para indicarle a <code>watch</code> que el comando a vigilar es una cadena entera de tuberías, <strong>debes encerrar todo el bloque entre comillas dobles (<code>" "</code>)</strong>.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Vigila los 5 procesos que consumen más memoria, actualizando cada 2 segundos</span><br>
+<span class="code-cmd">watch</span> -n 2 <span style="color:var(--secondary)">"ps -ao %mem,comm | sort | tail -n 5"</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: CASOS DE USO -->
+        <section class="card animate-on-scroll" id="casos">
+            <h2>04. Casos de Uso Comunes del Sysadmin</h2>
+            <ul>
+                <li><strong>Crecimiento de Archivos:</strong> <code>watch -n 1 ls -l</code>. Si tienes otro programa extrayendo un archivo masivo, puedes dejar esta pantalla abierta en un rincón para ver cómo el tamaño en bytes del archivo aumenta segundo a segundo.</li>
+                <li><strong>Consumo de Memoria:</strong> <code>watch -n 2 free -m</code>. Monitorea en vivo si un nuevo servicio web que acabas de encender está devorando la memoria RAM del servidor.</li>
+                <li><strong>Copias de Seguridad (Tar):</strong> Si enviaste un <code>tar</code> al <em>background</em> (segundo plano), puedes usar <code>watch</code> sobre la carpeta destino para ver cómo van apareciendo los archivos rescatados.</li>
+            </ul>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Experimenta cómo <code>watch</code> secuestra la pantalla para crear un entorno de monitoreo en tiempo real.</p>
+            
+            <div class="terminal-container" id="terminal-wrapper">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                    <div style="color:var(--text-muted); font-size:0.8rem">tty1</div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Simulador de Monitoreo interactivo iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Fecha base: Thu Jul 30 19:55:17 AST 2026</div><br>
+                </div>
+                <div class="terminal-controls" id="term-controls">
+                    <button class="btn-term" onclick="runWatch('free')">watch free</button>
+                    <button class="btn-term" onclick="runWatch('ls')">watch -n 1 ls -l</button>
+                    <button class="btn-term" onclick="runWatch('ps')">watch "ps -a | tail -n 3"</button>
+                    <button class="btn-term btn-danger" onclick="stopWatch()" id="btn-stop" style="display:none;">■ Detener (Ctrl+C)</button>
+                    <button class="btn-term" onclick="clearTerm()" id="btn-clear" style="color:var(--text-muted); border-color:var(--border-color)">clear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // Lógica del Simulador de Terminal
+        const termBody = document.getElementById('term-body');
+        const btnStop = document.getElementById('btn-stop');
+        const btnClear = document.getElementById('btn-clear');
+        let watchInterval = null;
+        let mockCounter = 0;
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+        }
+
+        function appendTerm(command) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function clearTerm() {
+            termBody.innerHTML = '';
+        }
+
+        function renderWatchScreen(cmdType, intervalStr, fullCmd) {
+            termBody.innerHTML = ''; // Limpia la pantalla para simular el modo interactivo
+            mockCounter++;
+            
+            // Fecha simulada base + contador
+            let simulatedDate = new Date(new Date("2026-07-30T19:55:17").getTime() + mockCounter * 1000).toString().split("GMT")[0];
+
+            let header = `<div class="watch-header"><span>Every ${intervalStr}: ${fullCmd}</span><span>linuxdebian: ${simulatedDate}</span></div>`;
+            let content = "";
+
+            if (cmdType === 'free') {
+                // Simulamos memoria fluctuante
+                let usedMem = 2500 + Math.floor(Math.random() * 50);
+                let freeMem = 5400 - Math.floor(Math.random() * 50);
+                content = `               total        used        free      shared  buff/cache   available
+Mem:            7965        ${usedMem}        ${freeMem}         120        1250        4200
+Swap:           2048           0        2048`;
+            } else if (cmdType === 'ls') {
+                // Simulamos archivo creciendo
+                let size = 1048576 + (mockCounter * 256000);
+                content = `total 12
+-rw-r--r-- 1 usuario usuario ${size} Jul 30 19:55 archivo_descarga.iso
+drwxr-xr-x 2 usuario usuario    4096 Jul 28 10:15 documentos`;
+            } else if (cmdType === 'ps') {
+                // Simulamos procesos cambiando PID y uso ligeramente
+                content = `  PID TTY      STAT   TIME COMMAND
+ ${1050+Math.floor(Math.random()*10)} ?        S      0:00 firefox-bin
+ ${2030+Math.floor(Math.random()*5)} pts/0    R+     0:00 ps -a`;
+            }
+
+            termBody.innerHTML = header + `<div class="term-output-line">${content}</div>`;
+        }
+
+        function runWatch(type) {
+            stopWatchSilent(); // Detiene cualquier watch previo si por casualidad le dio click a otro
+            
+            // Oculta clear, muestra Stop
+            btnClear.style.display = 'none';
+            btnStop.style.display = 'inline-block';
+            
+            let interval = 2000;
+            let intStr = "2.0s";
+            let fullCmd = "";
+
+            if(type === 'free') { fullCmd = "free"; }
+            else if(type === 'ls') { fullCmd = "ls -l"; interval = 1000; intStr = "1.0s"; }
+            else if(type === 'ps') { fullCmd = "ps -a | tail -n 3"; }
+
+            // Render inicial
+            renderWatchScreen(type, intStr, fullCmd);
+
+            // Bucle
+            watchInterval = setInterval(() => {
+                renderWatchScreen(type, intStr, fullCmd);
+            }, interval);
+        }
+
+        function stopWatchSilent() {
+            if(watchInterval) {
+                clearInterval(watchInterval);
+                watchInterval = null;
+            }
+        }
+
+        function stopWatch() {
+            stopWatchSilent();
+            btnStop.style.display = 'none';
+            btnClear.style.display = 'inline-block';
+            termBody.innerHTML = '';
+            appendTerm("", ""); // Retorna el prompt
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es el propósito principal del comando 'watch' en Linux?", opts: ["Busca archivos en el disco duro basándose en su última fecha de modificación.", "Ejecuta un comando en segundo plano sin mostrar nada.", "Limpia la pantalla, ejecuta un comando repetidamente a intervalos regulares y muestra su salida en tiempo real como si fuera un panel de control.", "Muestra la hora actual del servidor."], ans: 2, exp: "Watch es tu mejor amigo para no tener que presionar 'Enter' repetidas veces. Literalmente se queda 'vigilando' el comando por ti." },
+            { q: "2. Si ejecutas el comando 'watch free' (sin banderas adicionales), ¿cada cuántos segundos se refrescará la pantalla por defecto?", opts: ["Cada 1 segundo.", "Cada 2.0 segundos.", "Cada 5 segundos.", "Solo se ejecuta una vez."], ans: 1, exp: "El estándar histórico de watch asume que 2 segundos es un equilibrio ideal para no sobrecargar el procesador consultando datos infinitamente." },
+            { q: "3. ¿Qué bandera debes usar para indicarle a 'watch' un intervalo de tiempo personalizado en segundos?", opts: ["-t (time)", "-i (interval)", "-n (number/seconds)", "-s (seconds)"], ans: 2, exp: "La bandera '-n' (n-seconds) se usa para declarar el salto. Ejemplo: 'watch -n 5 [comando]' para ejecutarlo cada 5 segundos." },
+            { q: "4. Estás esperando que termine una transferencia de red a una carpeta. ¿Qué comando te mostraría en vivo y cada segundo cómo van apareciendo los archivos nuevos en esa carpeta?", opts: ["watch -t 1 ls -l", "watch -n 1 ls -l", "ls -l | watch", "watch dir"], ans: 1, exp: "Esto invocará 'ls -l' (ver lista con detalles) cada 1 segundo, mostrándote cómo el directorio se va poblando." },
+            { q: "5. Quieres usar 'watch' junto con un comando que tiene Tuberías (ej. 'ps -a | sort'). Si lo escribes tal cual sin comillas, ¿qué ocurrirá?", opts: ["Funcionará perfectamente.", "La terminal se bloqueará.", "El comando 'watch' vigilará únicamente el 'ps -a', y su salida en vivo intentará ser enviada hacia la tubería 'sort', rompiendo la interfaz gráfica interactiva del watch.", "El comando sort ignorará a watch."], ans: 2, exp: "La Bash (tu terminal) lee las tuberías primero. Separará el comando watch a la izquierda y el comando sort a la derecha, arruinando el monitor." },
+            { q: "6. Para solucionar el problema anterior y lograr que 'watch' evalúe correctamente toda la cadena de tuberías, ¿qué debes hacer?", opts: ["Ejecutarlo como Root (sudo).", "Usar el comando 'watch-pipe'.", "Encerrar TODO el bloque del comando entre comillas dobles, ejemplo: watch \"ps -a | sort\"", "Reemplazar las tuberías por el símbolo de más (+)."], ans: 2, exp: "Las comillas empaquetan la instrucción completa, obligando a 'watch' a tratar todo el bloque como una sola entidad que debe ejecutar internamente a cada intervalo." },
+            { q: "7. Entraste a la pantalla interactiva de 'watch' y ves tu memoria RAM fluctuar. ¿Qué atajo de teclado es el estándar universal de Unix para abortar/detener este proceso y volver a tu terminal normal?", opts: ["Ctrl + C", "Esc", "Ctrl + Z", "q"], ans: 0, exp: "A diferencia de comandos como 'top' o 'less' que usan la letra 'q' (Quit), watch monopoliza la terminal, por lo que se requiere la señal de interrupción estándar (Ctrl+C)." },
+            { q: "8. ¿El comando 'watch' se considera un proceso que se ejecuta en segundo plano (Background)?", opts: ["Sí, como el símbolo '&'.", "No, watch se apodera completamente de la pantalla actual en Primer Plano (Foreground), impidiéndote escribir otros comandos en esa misma ventana hasta que lo cierres.", "Sí, se puede minimizar.", "Depende de si lo ejecutas con sudo."], ans: 1, exp: "Si necesitas seguir trabajando, lo usual es abrir una pestaña/ventana de terminal secundaria dedicada exclusivamente al comando watch." },
+            { q: "9. Eres un administrador y el servidor está lento. Quieres vigilar los 5 procesos que consumen más CPU usando la herramienta 'top' con opciones batch, y filtrarlo con 'tail -n 5'. Teniendo en cuenta la regla de las tuberías, ¿cómo lo harías con watch?", opts: ["watch top | tail -n 5", "watch -n 2 top -b tail -n 5", "watch \"top -b -n 1 | tail -n 5\"", "watch top"], ans: 2, exp: "Al encapsular la tubería entre comillas, logras crear un minipanel de control que aísla solo la información del 'tail' en pantalla limpia cada 2 segundos." },
+            { q: "10. En la pantalla gráfica que genera 'watch', ¿dónde puedes confirmar visualmente el comando exacto que estás vigilando y el intervalo de segundos que está utilizando?", opts: ["No se muestra por seguridad.", "En la barra de tareas de Linux.", "En el pie de página de la terminal.", "En la primera línea (cabecera superior) de la pantalla blanca/negra que arroja el programa."], ans: 3, exp: "La cabecera de watch siempre te indica: 'Every X.Xs: [Comando]   NombreHost: FechaHora'." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

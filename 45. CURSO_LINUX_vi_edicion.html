@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLI - Editor VI (Edición y Borrado)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .vi-container { display: flex; height: 100%; flex-direction: column; justify-content: space-between; font-family: monospace;}
+        .vi-content { flex-grow: 1; outline: none; position: relative;}
+        .vi-statusbar { background-color: var(--text-main); color: var(--bg-main); padding: 2px 8px; font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between;}
+        .vi-cursor { background-color: rgba(255,255,255,0.7); color: black; }
+        .vi-mode-insert { color: var(--secondary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-danger { color: var(--accent); border-color: var(--accent); }
+        .btn-term.btn-danger:hover { background-color: var(--accent); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#insercion">1. El Modo Inserción</a></li>
+                <li><a href="#escape">2. El Escape (ESC)</a></li>
+                <li><a href="#borrado">3. Borrado de Texto</a></li>
+                <li><a href="#repeticion">4. La Magia de los Números</a></li>
+                <li><a href="#terminal">5. Simulador de VI</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLI: <span>Editor VI (Edición y Borrado)</span></h1>
+            <p>Aprende a inyectar texto como un profesional. Descubre las formas precisas de saltar al modo edición y cómo utilizar los comandos destructivos para limpiar un archivo de configuración en segundos.</p>
+        </section>
+
+        <!-- SECCIÓN 1: INSERCIÓN -->
+        <section class="card animate-on-scroll" id="insercion">
+            <h2>01. El Modo Inserción (`i`, `a`, `o`)</h2>
+            <p>Ya sabemos que <code>vi</code> arranca en <strong>Modo Comando</strong>. Para empezar a escribir texto real (como en el Bloc de Notas), debemos pasar al <strong>Modo Edición</strong> (o Inserción).</p>
+
+            <p>Existen varias letras mágicas para entrar a este modo, dependiendo de <em>dónde</em> exactamente quieres que el cursor empiece a escribir:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tecla</th>
+                            <th>Acción al entrar en Modo Edición</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>i</code> (Insert)</td>
+                            <td>Empieza a escribir justo <strong>antes</strong> del carácter donde está el cursor.</td>
+                        </tr>
+                        <tr>
+                            <td><code>I</code> (Mayúscula)</td>
+                            <td>Salta al <strong>principio de la línea</strong> y empieza a escribir.</td>
+                        </tr>
+                        <tr>
+                            <td><code>a</code> (Append)</td>
+                            <td>Empieza a escribir justo <strong>después</strong> del carácter donde está el cursor.</td>
+                        </tr>
+                        <tr>
+                            <td><code>A</code> (Mayúscula)</td>
+                            <td>Salta al <strong>final de la línea</strong> y empieza a escribir.</td>
+                        </tr>
+                        <tr>
+                            <td><code>o</code> (Open)</td>
+                            <td>Abre una <strong>línea nueva abajo</strong> del cursor y empieza a escribir.</td>
+                        </tr>
+                        <tr>
+                            <td><code>O</code> (Mayúscula)</td>
+                            <td>Abre una <strong>línea nueva arriba</strong> del cursor y empieza a escribir.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <p><em>Notarás que entraste al modo de edición porque usualmente verás la palabra <strong>-- INSERT --</strong> en la barra inferior de la pantalla.</em></p>
+        </section>
+
+        <!-- SECCIÓN 2: ESCAPE -->
+        <section class="card animate-on-scroll" id="escape">
+            <h2>02. La Tecla Salvavidas (`ESC`)</h2>
+            <p>Mientras estés en Modo Inserción, tu teclado funciona como una máquina de escribir. ¡Pero cuidado! Las flechas de dirección pueden comportarse extraño en algunas versiones de Unix antiguas y empezar a imprimir letras (A, B, C, D) en tu documento.</p>
+
+            <div class="highlight-box warning">
+                <strong>La Regla de Oro:</strong> Para volver al Modo Comando y poder navegar o borrar texto, debes presionar la tecla <strong><code>ESC</code></strong> (Escape) de tu teclado. Ante la duda o si el editor hace cosas raras, <em>¡presiona ESC un par de veces!</em>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: BORRADO -->
+        <section class="card animate-on-scroll" id="borrado">
+            <h2>03. Borrado de Texto (En Modo Comando)</h2>
+            <p>Para borrar texto rápidamente, asegúrate de estar en <strong>Modo Comando</strong> (presiona ESC). Aquí el teclado no escribe, sino que actúa como una goma de borrar láser:</p>
+
+            <ul>
+                <li><strong><code>x</code> (minúscula):</strong> Borra el carácter que está <em>debajo</em> del cursor (funciona como la tecla 'Suprimir').</li>
+                <li><strong><code>X</code> (Mayúscula):</strong> Borra el carácter que está <em>antes</em> del cursor (funciona como la tecla 'Retroceso' o Backspace).</li>
+                <li><strong><code>dw</code> (Delete Word):</strong> Borra toda la palabra que esté delante del cursor.</li>
+                <li><strong><code>dd</code> (Delete Line):</strong> <strong>(¡Muy usado!)</strong> Borra por completo la línea de texto entera donde estés parado.</li>
+                <li><strong><code>d0</code> (Delete to zero):</strong> Borra desde donde está el cursor hasta el principio de la línea.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 4: REPETICIÓN -->
+        <section class="card animate-on-scroll" id="repeticion">
+            <h2>04. La Magia de los Números (Multiplicadores)</h2>
+            <p>Una de las funciones más poderosas de <code>vi</code> es que puedes anteponer un número a cualquier comando para que este se repita automáticamente esa cantidad de veces.</p>
+
+            <div class="code-block">
+                <code><span class="code-comment"># Si 'dw' borra una palabra, presionar '4dw' borrará 4 palabras de golpe.</span><br>
+<span class="code-cmd">4dw</span><br><br>
+<span class="code-comment"># Si quieres borrar 5 caracteres debajo de tu cursor, en lugar de presionar 'x' 5 veces, presiona:</span><br>
+<span class="code-cmd">5x</span><br><br>
+<span class="code-comment"># ¿Necesitas borrar 10 líneas de configuración de un plumazo?</span><br>
+<span class="code-cmd">10dd</span></code>
+            </div>
+            
+            <p><em>Esta matemática aplica a casi todo en el Modo Comando.</em></p>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada `VI`</h2>
+            <p>Practica el cambio entre modos. Ingresa al Modo Inserción, escribe algo y presiona ESC para usar los comandos de borrado destructivo.</p>
+            
+            <div class="terminal-container" style="height:400px; display:flex; flex-direction:column; user-select:none;">
+                <div class="terminal-header" style="flex-shrink:0;">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                
+                <!-- VI Emulator View -->
+                <div id="vi-view" class="vi-container">
+                    <div class="vi-content" id="vi-text-area">
+                        <!-- Renderizado por JS -->
+                    </div>
+                    <div class="vi-statusbar" id="vi-status">
+                        <span>"lorem.txt"</span>
+                        <span id="vi-mode-indicator"></span>
+                    </div>
+                </div>
+
+                <div class="terminal-controls" id="term-controls" style="flex-shrink:0;">
+                    <!-- Botones de Interacción -->
+                    <button class="btn-term" onclick="pressKey('i')">i (Insertar)</button>
+                    <button class="btn-term" onclick="pressKey('I')">I (Inicio Línea)</button>
+                    <button class="btn-term" onclick="pressKey('A')">A (Fin Línea)</button>
+                    <button class="btn-term btn-danger" onclick="pressKey('ESC')">ESC (Modo Comando)</button>
+                    <br>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('x')">x (Borrar Char)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('dw')">dw (Borrar Palabra)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('dd')">dd (Borrar Línea)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('3x')">3x (Borrar 3 Chars)</button>
+                    <br>
+                    <button class="btn-term" onclick="moveCursor('l')">👉 Der (l)</button>
+                    <button class="btn-term" onclick="moveCursor('h')">👈 Izq (h)</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear Texto</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR VI ---
+        let isInsertMode = false;
+        let curLineIdx = 0;
+        let curCharIdx = 0;
+        let textLines = [];
+        const originalText = [
+            "El servidor web Apache esta fallando.",
+            "Debemos borrar palabras basura aqui mismo.",
+            "Linux exige precision."
+        ];
+
+        function resetSim() {
+            textLines = [...originalText];
+            curLineIdx = 1; // empezamos en la linea del medio
+            curCharIdx = 8; // posicion arbitraria
+            isInsertMode = false;
+            renderVi();
+        }
+
+        function renderVi() {
+            const textArea = document.getElementById('vi-text-area');
+            let html = "";
+            for(let r = 0; r < textLines.length; r++) {
+                let line = textLines[r];
+                let lineHtml = "";
+                
+                // if line is completely empty
+                if(line.length === 0) {
+                    if(r === curLineIdx) {
+                        lineHtml = `<span class="vi-cursor">&nbsp;</span>`;
+                    } else {
+                        lineHtml = `&nbsp;`;
+                    }
+                } else {
+                    for(let c = 0; c < line.length; c++) {
+                        if(r === curLineIdx && c === curCharIdx) {
+                            lineHtml += `<span class="vi-cursor">${line[c]}</span>`;
+                        } else {
+                            lineHtml += line[c];
+                        }
+                    }
+                    // Si el cursor está justo después del último caracter
+                    if(r === curLineIdx && curCharIdx === line.length) {
+                        lineHtml += `<span class="vi-cursor">&nbsp;</span>`;
+                    }
+                }
+                html += `<div>${lineHtml}</div>`;
+            }
+            
+            // Filas vacías tipo vi (~)
+            for(let i=0; i<3; i++) {
+                html += `<div style="color:var(--primary)">~</div>`;
+            }
+            textArea.innerHTML = html;
+            
+            // Actualizar status
+            const statusIndicator = document.getElementById('vi-mode-indicator');
+            if(isInsertMode) {
+                statusIndicator.innerHTML = '<span class="vi-mode-insert">-- INSERT --</span>';
+            } else {
+                statusIndicator.innerHTML = `${curLineIdx+1},${curCharIdx+1}`;
+            }
+        }
+
+        function moveCursor(dir) {
+            if(textLines.length === 0) return;
+            let line = textLines[curLineIdx];
+            
+            if(dir === 'h') {
+                if(curCharIdx > 0) curCharIdx--;
+            } else if (dir === 'l') {
+                // in command mode, usually can't go past the last char, but in insert can go 1 past
+                let max = isInsertMode ? line.length : Math.max(0, line.length - 1);
+                if(curCharIdx < max) curCharIdx++;
+            }
+            renderVi();
+        }
+
+        function pressKey(key) {
+            if(textLines.length === 0) return;
+
+            if(key === 'ESC') {
+                isInsertMode = false;
+                // vi normally moves cursor one back when exiting insert mode if at the end
+                if(curCharIdx > 0 && curCharIdx === textLines[curLineIdx].length) {
+                    curCharIdx--;
+                }
+                renderVi();
+                return;
+            }
+
+            if(!isInsertMode) {
+                // MODO COMANDO
+                if(key === 'i') {
+                    isInsertMode = true;
+                } else if(key === 'I') {
+                    isInsertMode = true;
+                    curCharIdx = 0;
+                } else if(key === 'A') {
+                    isInsertMode = true;
+                    curCharIdx = textLines[curLineIdx].length;
+                } else if(key === 'x') {
+                    let line = textLines[curLineIdx];
+                    if(line.length > 0) {
+                        textLines[curLineIdx] = line.slice(0, curCharIdx) + line.slice(curCharIdx + 1);
+                        if(curCharIdx >= textLines[curLineIdx].length && curCharIdx > 0) curCharIdx--;
+                    }
+                } else if(key === '3x') {
+                    let line = textLines[curLineIdx];
+                    if(line.length > 0) {
+                        textLines[curLineIdx] = line.slice(0, curCharIdx) + line.slice(curCharIdx + 3);
+                        if(curCharIdx >= textLines[curLineIdx].length && curCharIdx > 0) {
+                             curCharIdx = Math.max(0, textLines[curLineIdx].length - 1);
+                        }
+                    }
+                } else if(key === 'dd') {
+                    textLines.splice(curLineIdx, 1);
+                    if(textLines.length === 0) {
+                        textLines = [""]; // empty line
+                        curLineIdx = 0;
+                        curCharIdx = 0;
+                    } else if(curLineIdx >= textLines.length) {
+                        curLineIdx = textLines.length - 1;
+                        curCharIdx = 0;
+                    } else {
+                        curCharIdx = 0; // jump to start of the new line that took its place
+                    }
+                } else if(key === 'dw') {
+                    let line = textLines[curLineIdx];
+                    if(line.length > 0) {
+                        // find next space
+                        let spaceIdx = line.indexOf(' ', curCharIdx);
+                        if(spaceIdx === -1) {
+                            // no space, delete to end
+                            textLines[curLineIdx] = line.slice(0, curCharIdx);
+                            curCharIdx = Math.max(0, textLines[curLineIdx].length - 1);
+                        } else {
+                            // delete word including the space
+                            textLines[curLineIdx] = line.slice(0, curCharIdx) + line.slice(spaceIdx + 1);
+                        }
+                    }
+                }
+            } else {
+                // MODO INSERCION (simulamos teclear algo si estuviéramos escribiendo, pero aquí controlamos con botones para el ejemplo)
+                // Para el simulador web simplificado, si tocan un boton de comando estando en inserción, asumimos que están "tecleando" eso.
+                // Lo evitaremos desactivando o ignorando, pero la instrucción principal es usar ESC.
+            }
+            renderVi();
+        }
+
+        // Initialize Simulator
+        resetSim();
+
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Tienes un archivo de configuración crítico abierto en 'vi'. Estás en Modo Comando (el modo por defecto). Si presionas la letra minúscula 'i' en tu teclado, ¿qué ocurrirá?", opts: ["Se borrará la línea actual.", "El editor pasará al 'Modo Inserción' y te permitirá comenzar a escribir texto libremente justo antes del cursor actual.", "Se guardará el archivo.", "El cursor saltará a la letra 'i' más cercana."], ans: 1, exp: "La letra 'i' (Insert) es la llave maestra para poder usar el teclado como una máquina de escribir en vi." },
+            { q: "2. Estás editando una línea de texto y te das cuenta de que necesitas agregar algo justo al FINAL de la línea. En lugar de mover el cursor flechita a flechita, ¿qué tecla mayúscula te catapulta al final y te pone automáticamente en Modo Edición?", opts: ["I (Mayúscula)", "O (Mayúscula)", "A (Mayúscula - de Append al final)", "E (Mayúscula)"], ans: 2, exp: "La letra 'A' mayúscula es uno de los atajos más usados por programadores para añadir punto y coma (;) al final de una instrucción velozmente." },
+            { q: "3. Tienes el cursor posicionado en medio de un párrafo. Presionas la letra minúscula 'o' en Modo Comando. ¿Qué sucede?", opts: ["Se abre un menú de Opciones.", "Se borra la línea completa.", "El editor abre una línea en blanco completamente nueva por DEBAJO de donde estás posicionado y te coloca automáticamente en Modo Edición listo para escribir.", "El archivo se guarda en otro disco."], ans: 2, exp: "La tecla 'o' (Open line) es perfecta para inyectar nuevo código o configuración sin romper las líneas existentes." },
+            { q: "4. Terminaste de escribir un párrafo y quieres volver a navegar por el documento o borrar palabras defectuosas usando los atajos de teclado. ¿Cuál es el paso OBLIGATORIO para salir del Modo Edición?", opts: ["Presionar la tecla 'Enter'.", "Presionar la tecla 'ESC' (Escape).", "Guardar el archivo.", "Dar click fuera de la ventana."], ans: 1, exp: "La tecla ESC te devuelve la capacidad de lanzar comandos. Si no la presionas, cualquier cosa que teclees se inyectará como texto en el archivo." },
+            { q: "5. Estás en Modo Comando. Te colocas encima de una letra sobrante en una palabra. Si presionas la letra minúscula 'x', ¿qué ocurre?", opts: ["La letra desaparece, ya que 'x' funciona exactamente como la tecla 'Suprimir' (Delete) borrando el carácter situado bajo el cursor.", "Se sale del programa (eXit).", "Todo el archivo se encripta.", "Se corta el texto en el portapapeles."], ans: 0, exp: "El comando 'x' es el borrador de precisión de vi." },
+            { q: "6. Y si en lugar de la 'x' minúscula, presionas 'X' MAYÚSCULA estando en Modo Comando, ¿qué se borra?", opts: ["Toda la palabra.", "El carácter que está justo ANTES del cursor (funcionando de manera idéntica a la tecla 'Backspace' o Retroceso).", "Todo el documento.", "La línea entera."], ans: 1, exp: "vi distingue estrictamente entre minúsculas (hacia adelante/abajo) y mayúsculas (hacia atrás/arriba)." },
+            { q: "7. Estás auditando código y encuentras una línea defectuosa. ¿Cuál es el comando letal más famoso de vi para borrar una LÍNEA entera de un solo golpe?", opts: ["delete", "dl", "dd (Presionar la letra d dos veces)", "x-line"], ans: 2, exp: "El doble 'dd' es historia viva de Unix. Te permite hacer limpiezas de configuración de red masivas en segundos." },
+            { q: "8. Tienes tu cursor al principio de una palabra incorrecta. ¿Qué combinación de letras borra toda la palabra (Delete Word) tirándola hacia el vacío?", opts: ["dw", "del-w", "word-d", "w-x"], ans: 0, exp: "La belleza de vi es su estructura gramatical. 'd' es borrar, 'w' es palabra. Juntas forman 'dw'." },
+            { q: "9. Tienes 5 líneas de configuración obsoletas juntas. En lugar de presionar 'dd' cinco veces, ¿cuál es la característica mágica de vi que te permite aplicar matemáticas a los comandos?", opts: ["No se puede, hay que borrar una por una.", "Debes usar un ratón para sombrear.", "Puedes anteponer un número multiplicador. Si escribes '5dd', vi borrará 5 líneas de golpe.", "Usando el comando repeat-5."], ans: 2, exp: "El poder de vi reside en la composición. [Número] + [Comando]. Ej: '10dw' borra 10 palabras seguidas." },
+            { q: "10. Te posicionaste en medio de una oración. Quieres borrar todo desde el punto donde está tu cursor hacia ATRÁS, hasta el principio absoluto de esa línea (dejando la mitad derecha intacta). ¿Qué comando usas?", opts: ["dd", "d0 (Delete to zero)", "d-all", "back-d"], ans: 1, exp: "El cero (0) en vi denota la columna 1, el principio absoluto de la línea. Al combinar 'd' (delete) con '0', haces un borrado hacia atrás masivo." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
