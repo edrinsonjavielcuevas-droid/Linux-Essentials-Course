@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLII - Editor VI (Copiar, Pegar y Buscar)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .vi-container { display: flex; height: 100%; flex-direction: column; justify-content: space-between; font-family: monospace;}
+        .vi-content { flex-grow: 1; outline: none; position: relative;}
+        .vi-statusbar { background-color: var(--text-main); color: var(--bg-main); padding: 2px 8px; font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between;}
+        .vi-cursor { background-color: rgba(255,255,255,0.7); color: black; }
+        .vi-search-mode { color: var(--secondary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#copiar">1. Copiar y Pegar (yy / p)</a></li>
+                <li><a href="#cortar">2. Cortar (El secreto de borrar)</a></li>
+                <li><a href="#buscar">3. El Motor de Búsqueda (/)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLII: <span>VI (Copiar, Pegar y Buscar)</span></h1>
+            <p>Domina el portapapeles invisible de Unix. Aprende cómo duplicar bloques de código, mover configuraciones y encontrar agujas en un pajar de miles de líneas usando el motor de búsqueda nativo.</p>
+        </section>
+
+        <!-- SECCIÓN 1: COPIAR Y PEGAR -->
+        <section class="card animate-on-scroll" id="copiar">
+            <h2>01. El Portapapeles (`y` y `p`)</h2>
+            <p>En el editor <code>vi</code> no existe el clásico <em>Ctrl+C</em> o <em>Ctrl+V</em>. La acción de copiar se llama <strong>Yank</strong> (tirar/extraer), y se ejecuta con la letra <strong><code>y</code></strong>. La acción de pegar es <strong><code>p</code></strong> (paste).</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Comando</th>
+                            <th>Acción (Modo Comando)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>yy</code></td>
+                            <td>Copia (Yank) la <strong>línea entera</strong> donde se encuentra el cursor.</td>
+                        </tr>
+                        <tr>
+                            <td><code>3yy</code></td>
+                            <td>Copia la línea actual y las 2 líneas siguientes (3 en total).</td>
+                        </tr>
+                        <tr>
+                            <td><code>y$</code></td>
+                            <td>Copia desde el cursor hasta el <strong>final</strong> de la línea.</td>
+                        </tr>
+                        <tr>
+                            <td><code>p</code> (minúscula)</td>
+                            <td>Pega el contenido del portapapeles <strong>DEBAJO</strong> de la línea o carácter actual.</td>
+                        </tr>
+                        <tr>
+                            <td><code>P</code> (Mayúscula)</td>
+                            <td>Pega el contenido <strong>ARRIBA</strong> de la línea actual.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: CORTAR -->
+        <section class="card animate-on-scroll" id="cortar">
+            <h2>02. Cortar Texto (El secreto de borrar)</h2>
+            <p>En <code>vi</code>, <strong>no hay un comando específico para "cortar"</strong>. Esto se debe a que cualquier cosa que borres (usando <code>d</code>) se guarda automáticamente en el portapapeles temporal en la memoria.</p>
+
+            <div class="highlight-box">
+                <strong>Flujo para mover una línea:</strong><br>
+                1. Posiciónate en la línea mala y presiona <strong><code>dd</code></strong> (la línea desaparece).<br>
+                2. Mueve el cursor a donde quieres colocarla.<br>
+                3. Presiona <strong><code>p</code></strong> (la línea borrada reaparece aquí).
+            </div>
+            
+            <p>Lo mismo aplica para palabras: si usas <strong><code>dw</code></strong> para borrar una palabra, puedes ir a otro lado y presionar <strong><code>p</code></strong> para pegarla.</p>
+        </section>
+
+        <!-- SECCIÓN 3: BUSCAR -->
+        <section class="card animate-on-scroll" id="buscar">
+            <h2>03. El Motor de Búsqueda (`/` y `?`)</h2>
+            <p>Cuando editas un archivo de configuración de 5,000 líneas (como el de Apache o Nginx), navegar con las flechas es imposible. Necesitas usar el motor de búsqueda interno.</p>
+
+            <h3>1. Buscar hacia adelante (Abajo)</h3>
+            <p>Presiona la barra diagonal <strong><code>/</code></strong>. Verás que tu cursor salta a la esquina inferior izquierda. Escribe la palabra (ej: <code>/tierra</code>) y dale a Enter. El cursor saltará a la primera coincidencia.</p>
+
+            <h3>2. Buscar hacia atrás (Arriba)</h3>
+            <p>Si sabes que la palabra está más arriba de tu posición actual, presiona el signo de interrogación <strong><code>?</code></strong> (ej: <code>?sistema</code>) y dale a Enter.</p>
+
+            <div class="highlight-box warning">
+                <strong>La Navegación (n y N):</strong> Una vez encontrada la primera palabra, no necesitas escribirla de nuevo. Presiona <strong><code>n</code> (minúscula)</strong> para saltar al <em>siguiente</em> resultado, o <strong><code>N</code> (Mayúscula)</strong> para ir al resultado <em>anterior</em>.
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada `VI`</h2>
+            <p>Manipula este documento. Usa los botones para simular que copias una línea, la pegas abajo, cortas una palabra y realizas una búsqueda.</p>
+            
+            <div class="terminal-container" style="height:400px; display:flex; flex-direction:column; user-select:none;">
+                <div class="terminal-header" style="flex-shrink:0;">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                
+                <div id="vi-view" class="vi-container">
+                    <div class="vi-content" id="vi-text-area" tabindex="0">
+                        <!-- Renderizado por JS -->
+                    </div>
+                    <div class="vi-statusbar" id="vi-status">
+                        <span id="vi-mode-indicator">"documento.txt" 3L</span>
+                        <span id="vi-coords">1,0</span>
+                    </div>
+                </div>
+
+                <div class="terminal-controls" id="term-controls" style="flex-shrink:0;">
+                    <button class="btn-term" onclick="moveCursor('j')">j (Bajar)</button>
+                    <button class="btn-term" onclick="moveCursor('k')">k (Subir)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('yy')">yy (Copiar Línea)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('dd')">dd (Cortar Línea)</button>
+                    <button class="btn-term" style="border-color:var(--primary); color:var(--primary)" onclick="pressKey('p')">p (Pegar Abajo)</button>
+                    <button class="btn-term" style="border-color:var(--accent); color:var(--accent)" onclick="searchMode()">/ (Buscar "linux")</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR VI ---
+        let curLineIdx = 0;
+        let textLines = [];
+        let clipboard = null; // store full lines for simplicity
+        let searchActive = false;
+        
+        const originalText = [
+            "El sistema linux esta listo.",
+            "Debemos mover esta configuracion abajo.",
+            "Asegure el cortafuegos del servidor."
+        ];
+
+        function resetSim() {
+            textLines = [...originalText];
+            curLineIdx = 0; 
+            clipboard = null;
+            searchActive = false;
+            renderVi();
+        }
+
+        function renderVi() {
+            const textArea = document.getElementById('vi-text-area');
+            let html = "";
+            for(let r = 0; r < textLines.length; r++) {
+                let line = textLines[r];
+                let lineHtml = "";
+                
+                if(line.length === 0) {
+                    if(r === curLineIdx) {
+                        lineHtml = `<span class="vi-cursor">&nbsp;</span>`;
+                    } else {
+                        lineHtml = `&nbsp;`;
+                    }
+                } else {
+                    if(r === curLineIdx) {
+                        // Highlight first char for simplicity in line-based sim
+                        lineHtml = `<span class="vi-cursor">${line[0]}</span>${line.slice(1)}`;
+                    } else {
+                        lineHtml = line;
+                    }
+                }
+                html += `<div>${lineHtml}</div>`;
+            }
+            
+            for(let i=0; i<3; i++) {
+                html += `<div style="color:var(--primary)">~</div>`;
+            }
+            textArea.innerHTML = html;
+            
+            const statusIndicator = document.getElementById('vi-mode-indicator');
+            if(searchActive) {
+                statusIndicator.innerHTML = '<span class="vi-search-mode">/linux</span>';
+            } else {
+                statusIndicator.innerHTML = `"documento.txt" ${textLines.length}L`;
+            }
+            document.getElementById('vi-coords').innerHTML = `${curLineIdx+1},0`;
+        }
+
+        function moveCursor(dir) {
+            searchActive = false;
+            if(textLines.length === 0) return;
+            if (dir === 'j') {
+                if(curLineIdx < textLines.length - 1) curLineIdx++;
+            } else if (dir === 'k') {
+                if(curLineIdx > 0) curLineIdx--;
+            }
+            renderVi();
+        }
+
+        function pressKey(key) {
+            searchActive = false;
+            if(textLines.length === 0 && key !== 'p') return;
+
+            if(key === 'yy') {
+                clipboard = textLines[curLineIdx];
+                // Blink status
+                document.getElementById('vi-mode-indicator').innerHTML = `1 line yanked`;
+                setTimeout(renderVi, 1500);
+                return;
+            } else if(key === 'dd') {
+                clipboard = textLines[curLineIdx];
+                textLines.splice(curLineIdx, 1);
+                if(textLines.length === 0) {
+                    textLines = [""]; 
+                    curLineIdx = 0;
+                } else if(curLineIdx >= textLines.length) {
+                    curLineIdx = textLines.length - 1;
+                }
+            } else if(key === 'p') {
+                if(clipboard !== null) {
+                    textLines.splice(curLineIdx + 1, 0, clipboard);
+                    curLineIdx++;
+                }
+            }
+            renderVi();
+        }
+
+        function searchMode() {
+            searchActive = true;
+            // Find "linux"
+            for(let i=0; i<textLines.length; i++) {
+                if(textLines[i].includes("linux")) {
+                    curLineIdx = i;
+                    break;
+                }
+            }
+            renderVi();
+        }
+
+        resetSim();
+
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. En el Modo Comando de 'vi', ¿qué acción ejecuta la combinación de teclas 'yy'?", opts: ["Busca la letra y.", "Corta la línea actual.", "Copia (Yank) la línea entera en donde se encuentra el cursor y la guarda en la memoria del portapapeles.", "Pega un archivo."], ans: 2, exp: "Yank es el equivalente de Unix para el famoso 'Copiar' (Ctrl+C)." },
+            { q: "2. Estás editando un script y escribes '4yy'. ¿Qué acabas de indicarle al editor?", opts: ["Que pegue 4 veces la línea.", "Que borre 4 letras.", "Que copie la línea en la que estás actualmente y las 3 líneas que le siguen inmediatamente hacia abajo (4 líneas en total).", "Que cambie al archivo número 4."], ans: 2, exp: "El multiplicador matemático antes del comando 'yy' te permite copiar bloques enteros de código de forma masiva." },
+            { q: "3. Ya tienes texto en tu portapapeles. ¿Cuál es la sutil pero crucial diferencia entre pegar con la tecla 'p' (minúscula) y la tecla 'P' (mayúscula)?", opts: ["'p' pega texto, 'P' pega imágenes.", "'p' pega el contenido DEBAJO de tu línea actual o cursor. 'P' lo pega por ENCIMA o antes del cursor.", "'p' pega sin formato, 'P' conserva el formato.", "No hay ninguna diferencia."], ans: 1, exp: "En vi todo depende de la dirección. Minúsculas suelen ser hacia adelante/abajo, mayúsculas hacia atrás/arriba." },
+            { q: "4. Necesitas copiar la mitad final de un párrafo. Posicionas tu cursor y tecleas 'y$'. ¿Qué le has ordenado a vi?", opts: ["Que copie desde el cursor hasta el inicio de la línea.", "Que guarde el archivo.", "Que copie el texto empezando exactamente donde está el cursor hasta llegar al Final Absoluto ($) de esa misma línea.", "Que borre la línea."], ans: 2, exp: "Al combinar el comando de copiar 'y' con el atajo de dirección '$' (final de línea), haces una selección quirúrgica." },
+            { q: "5. Quieres 'CORTAR' (Ctrl+X) una línea para moverla a otro lugar del archivo. Sin embargo, no encuentras un comando específico de 'cortar' en vi. ¿Cómo se logra esto?", opts: ["Debes usar un programa externo.", "Cualquier comando de borrado destructivo en vi (como 'dd' para borrar línea o 'dw' para borrar palabra) en realidad es un 'Cortar'. El texto eliminado queda automáticamente guardado en el portapapeles, listo para que uses 'p' y lo pegues en otro lado.", "Usando la tecla C.", "Borrando e intentando memorizar el texto para reescribirlo."], ans: 1, exp: "Esta es la magia oculta de vi: la papelera de reciclaje y el portapapeles son la misma cosa." },
+            { q: "6. Estás dentro de un enorme archivo de registros de sistema. Para encontrar un error, necesitas usar el buscador interno de vi. ¿Qué tecla inicia una búsqueda hacia adelante (hacia abajo)?", opts: ["? (Signo de interrogación)", "& (Ampersand)", "f (Find)", "/ (Barra diagonal o slash)"], ans: 3, exp: "Al pulsar '/', el cursor salta al pie del documento permitiéndote teclear la palabra a buscar." },
+            { q: "7. Acabas de buscar '/error'. El editor te llevó al primer resultado, pero necesitas ver los siguientes errores que hay más abajo. ¿Qué tecla presionas para saltar al SIGUIENTE resultado coincidente?", opts: ["Enter", "La letra 'n' minúscula (Next).", "La flecha hacia abajo.", "La barra espaciadora."], ans: 1, exp: "La tecla 'n' repetirá tu última búsqueda en la misma dirección en la que venías." },
+            { q: "8. Te pasaste del resultado que querías y necesitas que la búsqueda retroceda (vaya hacia arriba) a la coincidencia anterior. ¿Qué presionas?", opts: ["b (Back)", "Shift + n (es decir, la 'N' Mayúscula).", "Escape", "Ctrl + Z"], ans: 1, exp: "Como es estándar en vi, la mayúscula (N) invierte la dirección de la minúscula (n)." },
+            { q: "9. Sabes que el texto que buscas está al principio del archivo y tú estás al final. Para forzar a que el motor busque de abajo hacia ARRIBA (hacia atrás), ¿qué símbolo usas en lugar de la barra diagonal (/) para iniciar la búsqueda?", opts: ["^ (Acento)", "* (Asterisco)", "- (Guion)", "? (Signo de interrogación)"], ans: 3, exp: "El '?' (ej. ?error) le dice al motor de búsqueda que lea el archivo en reversa." },
+            { q: "10. Escribes '/auto' en el buscador y el sistema te lleva a la palabra 'autorización'. ¿Esto es un error de vi?", opts: ["Sí, vi está roto.", "No, el motor de búsqueda de vi no busca palabras completas aisladas por defecto, busca subcadenas o coincidencias de caracteres en cualquier lugar donde aparezcan.", "Sí, debes reinstalar linux.", "Depende de tu teclado."], ans: 1, exp: "Si quieres buscar la palabra exacta, tendrías que usar expresiones regulares o límites de palabra, ya que vi es puramente literal en su coincidencia." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

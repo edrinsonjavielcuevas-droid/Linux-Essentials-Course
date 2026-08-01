@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLIV - Editor VI (Recuperación y Trucos Avanzados)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .vi-container { display: flex; height: 100%; flex-direction: column; justify-content: space-between; font-family: monospace;}
+        .vi-content { flex-grow: 1; outline: none; position: relative;}
+        .vi-statusbar { background-color: var(--text-main); color: var(--bg-main); padding: 2px 8px; font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;}
+        .vi-cursor { background-color: rgba(255,255,255,0.7); color: black; }
+        .vi-cmdline { flex-grow: 1; display:flex; color: var(--bg-main) }
+        .vi-cmdline input { background: transparent; border: none; color: var(--bg-main); font-family: monospace; font-weight: bold; width: 100%; outline: none; font-size: 0.85rem;}
+        
+        .line-number { color: var(--text-muted); padding-right: 15px; user-select: none; display: inline-block; width: 30px; text-align: right; border-right: 1px solid var(--border-color); margin-right: 10px;}
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#recuperacion">1. Archivos Swap y Recuperación</a></li>
+                <li><a href="#configuracion">2. Configurar VI (:set)</a></li>
+                <li><a href="#saltos">3. Saltos Rápios (G)</a></li>
+                <li><a href="#trucos">4. Trucos Avanzados (~, J, .)</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLIV: <span>VI (Recuperación y Trucos Avanzados)</span></h1>
+            <p>Descubre el mecanismo de supervivencia de VI para no perder tu trabajo cuando el servidor falla. Además, aprende los atajos de los expertos para numerar líneas, dar saltos gigantes y repetir comandos automáticamente.</p>
+        </section>
+
+        <!-- SECCIÓN 1: RECUPERACIÓN -->
+        <section class="card animate-on-scroll" id="recuperacion">
+            <h2>01. Supervivencia: Los Archivos Swap (`.swp`)</h2>
+            <p>¿Qué pasa si estás editando un documento muy largo en <code>vi</code> y de repente se corta la luz o se cae la conexión SSH? ¿Pierdes todo tu progreso no guardado? No.</p>
+
+            <p>Mientras editas, Linux crea un archivo oculto temporal (ej. <code>.archivo.swp</code>). Si el editor se cierra abruptamente, este archivo sobrevive en el disco.</p>
+
+            <div class="highlight-box warning">
+                <strong>Proceso de Rescate:</strong><br>
+                1. Al volver a abrir el archivo, <code>vi</code> te alertará con una pantalla roja indicando que encontró un archivo Swap "huérfano".<br>
+                2. Para restaurar el progreso perdido, presiona <code>Enter</code> y teclea en el modo comando: <strong><code>:recover</code></strong><br>
+                3. Una vez que guardes el archivo recuperado (<code>:wq</code>), <strong>DEBES</strong> borrar el archivo swap manualmente con el comando <code>rm .archivo.swp</code>, o <code>vi</code> seguirá alertándote cada vez que lo abras.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: SET NU -->
+        <section class="card animate-on-scroll" id="configuracion">
+            <h2>02. Numeración de Líneas (`:set nu`)</h2>
+            <p>Por defecto, <code>vi</code> es un lienzo en blanco sin números de línea. Cuando estás auditando código o resolviendo un error que te dice "Falla en la línea 402", necesitas encender el contador visual.</p>
+
+            <ul>
+                <li><strong><code>:set nu</code></strong> (Number): Enciende la columna izquierda con los números de línea.</li>
+                <li><strong><code>:set nonu</code></strong>: Apaga la numeración para tener un lienzo limpio.</li>
+                <li><strong><code>:set all</code></strong>: Muestra una lista inmensa de todas las variables ocultas que puedes activar o desactivar en el editor.</li>
+            </ul>
+        </section>
+
+        <!-- SECCIÓN 3: SALTOS -->
+        <section class="card animate-on-scroll" id="saltos">
+            <h2>03. Saltos de Precisión (`:N` y `G`)</h2>
+            <p>Navegar un documento de mil líneas con las flechas te tomará todo el día. Los Sysadmins usan la artillería pesada para moverse:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Comando</th>
+                            <th>Acción (Modo Comando)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>:45</code></td>
+                            <td>En el prompt de dos puntos, escribir un número y dar Enter te <strong>catapulta directamente a esa línea</strong> exacta (ej. salta a la línea 45).</td>
+                        </tr>
+                        <tr>
+                            <td><code>G</code> (Mayúscula)</td>
+                            <td>El atajo definitivo. Salta instantáneamente a la <strong>ÚLTIMA línea absoluta</strong> del documento.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: TRUCOS -->
+        <section class="card animate-on-scroll" id="trucos">
+            <h2>04. Trucos de Magia del Sysadmin (`J`, `~`, `.`)</h2>
+            <p>Estos tres atajos separan a los novatos de los expertos en <code>vi</code>:</p>
+
+            <ul>
+                <li><strong><code>J</code> (Mayúscula):</strong> Junta líneas (Join). Se lleva la línea que está <em>debajo</em> del cursor y la pega al final de tu línea actual, unificándolas.</li>
+                <li><strong><code>~</code> (Virgulilla / Tilde):</strong> Invierte las mayúsculas/minúsculas. Si te paras sobre la letra 'a' y presionas <code>~</code>, se convierte en 'A'. Si es 'A', se vuelve 'a'.</li>
+                <li><strong><code>.</code> (El Punto):</strong> Es la tecla de <strong>REPETIR</strong>. Si acabas de borrar una palabra (<code>dw</code>), puedes bajar tres líneas y simplemente presionar el botón de Punto (<code>.</code>), y el editor borrará otra palabra automáticamente, repitiendo tu última orden destructiva o de edición.</li>
+            </ul>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada `VI`</h2>
+            <p>Enciende la numeración de líneas para no perderte, juega con la tecla de mayúsculas (<code>~</code>) y da saltos con la letra <code>G</code> mayúscula.</p>
+            
+            <div class="terminal-container" style="height:400px; display:flex; flex-direction:column; user-select:none;">
+                <div class="terminal-header" style="flex-shrink:0;">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                
+                <div id="vi-view" class="vi-container">
+                    <div class="vi-content" id="vi-text-area" tabindex="0">
+                        <!-- Renderizado por JS -->
+                    </div>
+                    <div class="vi-statusbar" id="vi-status">
+                        <div class="vi-cmdline" id="cmdline-container" style="display:none">
+                            <span style="margin-right:2px">:</span><input type="text" id="cmd-input" readonly autocomplete="off" spellcheck="false">
+                        </div>
+                        <span id="vi-mode-indicator" style="margin-right:auto">"config.txt" 5L</span>
+                        <span id="vi-coords">1,0</span>
+                    </div>
+                </div>
+
+                <div class="terminal-controls" id="term-controls" style="flex-shrink:0;">
+                    <button class="btn-term" onclick="typeCmd('set nu')">:set nu (Numerar)</button>
+                    <button class="btn-term" onclick="typeCmd('set nonu')">:set nonu (Ocultar)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('G')">G (Salto al Final)</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('J')">J (Unir Líneas)</button>
+                    <button class="btn-term" style="border-color:var(--accent); color:var(--accent)" onclick="pressKey('~')">~ (Cambiar a Mayús/Minús)</button>
+                    <button class="btn-term" onclick="moveCursor('k')">k (Subir)</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR VI ---
+        let curLineIdx = 0;
+        let curCharIdx = 0;
+        let textLines = [];
+        let showNu = false;
+        
+        const originalText = [
+            "Primera linea de configuracion",
+            "Segunda linea, esta cortada...",
+            "y continua aqui abajo.",
+            "Cuarta linea, sin mucha importancia",
+            "QUINTA LINEA Y EL FINAL."
+        ];
+
+        function resetSim() {
+            textLines = [...originalText];
+            curLineIdx = 0; 
+            curCharIdx = 0;
+            showNu = false;
+            document.getElementById('cmdline-container').style.display = 'none';
+            document.getElementById('vi-mode-indicator').style.display = 'inline-block';
+            document.getElementById('vi-mode-indicator').innerText = `"config.txt" ${textLines.length}L`;
+            renderVi();
+        }
+
+        function renderVi() {
+            const textArea = document.getElementById('vi-text-area');
+            let html = "";
+            for(let r = 0; r < textLines.length; r++) {
+                let line = textLines[r];
+                let lineHtml = "";
+                let nuStr = showNu ? `<span class="line-number">${r+1}</span>` : "";
+                
+                if(line.length === 0) {
+                    if(r === curLineIdx) {
+                        lineHtml = `${nuStr}<span class="vi-cursor">&nbsp;</span>`;
+                    } else {
+                        lineHtml = `${nuStr}&nbsp;`;
+                    }
+                } else {
+                    let charsHtml = "";
+                    for(let c=0; c<line.length; c++) {
+                        if(r === curLineIdx && c === curCharIdx) {
+                            charsHtml += `<span class="vi-cursor">${line[c]}</span>`;
+                        } else {
+                            charsHtml += line[c];
+                        }
+                    }
+                    if(r === curLineIdx && curCharIdx === line.length) {
+                        charsHtml += `<span class="vi-cursor">&nbsp;</span>`;
+                    }
+                    lineHtml = `${nuStr}${charsHtml}`;
+                }
+                html += `<div>${lineHtml}</div>`;
+            }
+            
+            for(let i=0; i<3; i++) {
+                html += `<div>${showNu ? '<span class="line-number"></span>' : ''}<span style="color:var(--primary)">~</span></div>`;
+            }
+            textArea.innerHTML = html;
+            document.getElementById('vi-coords').innerHTML = `${curLineIdx+1},${curCharIdx}`;
+        }
+
+        function setStatus(msg) {
+            document.getElementById('cmdline-container').style.display = 'none';
+            const ind = document.getElementById('vi-mode-indicator');
+            ind.style.display = 'inline-block';
+            ind.innerText = msg;
+        }
+
+        function moveCursor(dir) {
+            if(textLines.length === 0) return;
+            if (dir === 'j') {
+                if(curLineIdx < textLines.length - 1) {
+                    curLineIdx++;
+                    if(curCharIdx >= textLines[curLineIdx].length) curCharIdx = Math.max(0, textLines[curLineIdx].length - 1);
+                }
+            } else if (dir === 'k') {
+                if(curLineIdx > 0) {
+                    curLineIdx--;
+                    if(curCharIdx >= textLines[curLineIdx].length) curCharIdx = Math.max(0, textLines[curLineIdx].length - 1);
+                }
+            }
+            renderVi();
+        }
+
+        function pressKey(key) {
+            if(textLines.length === 0) return;
+
+            if(key === 'G') {
+                curLineIdx = textLines.length - 1;
+                curCharIdx = 0;
+            } else if(key === 'J') {
+                if(curLineIdx < textLines.length - 1) {
+                    let curLine = textLines[curLineIdx];
+                    let nextLine = textLines[curLineIdx + 1];
+                    // Append with space
+                    textLines[curLineIdx] = curLine + " " + nextLine;
+                    textLines.splice(curLineIdx + 1, 1);
+                }
+            } else if(key === '~') {
+                let line = textLines[curLineIdx];
+                if(line.length > 0 && curCharIdx < line.length) {
+                    let char = line[curCharIdx];
+                    let newChar = char === char.toUpperCase() ? char.toLowerCase() : char.toUpperCase();
+                    textLines[curLineIdx] = line.slice(0, curCharIdx) + newChar + line.slice(curCharIdx + 1);
+                    // Move right
+                    if(curCharIdx < textLines[curLineIdx].length - 1) curCharIdx++;
+                }
+            }
+            renderVi();
+        }
+
+        function executeCmd(cmdStr) {
+            document.getElementById('cmdline-container').style.display = 'none';
+            document.getElementById('vi-mode-indicator').style.display = 'inline-block';
+            
+            if(cmdStr === 'set nu') {
+                showNu = true;
+                setStatus("");
+                renderVi();
+            } else if (cmdStr === 'set nonu') {
+                showNu = false;
+                setStatus("");
+                renderVi();
+            }
+        }
+
+        function typeCmd(cmd) {
+            document.getElementById('vi-mode-indicator').style.display = 'none';
+            const cmdCont = document.getElementById('cmdline-container');
+            const input = document.getElementById('cmd-input');
+            cmdCont.style.display = 'flex';
+            
+            input.value = "";
+            let i = 0;
+            let typeInterval = setInterval(() => {
+                input.value += cmd[i];
+                i++;
+                if(i >= cmd.length) {
+                    clearInterval(typeInterval);
+                    setTimeout(() => executeCmd(cmd), 400); 
+                }
+            }, 50);
+        }
+
+        resetSim();
+
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Tienes un fallo eléctrico y tu servidor Linux se reinicia mientras editabas un documento en vi. Al volver, ¿qué archivo oculto generó vi para salvar tu trabajo de forma temporal?", opts: ["Un archivo .bak", "Un archivo terminando en .swp (Swap file), por ejemplo: .config.swp", "Un archivo .temp", "vi no tiene autoguardado."], ans: 1, exp: "El archivo Swap es el mecanismo de recuperación ante desastres integrado en vi/vim que rastrea tus pulsaciones no guardadas." },
+            { q: "2. Al intentar reabrir tu archivo, 'vi' te muestra una pantalla roja alertándote de que encontró un archivo Swap. Para recuperar tu texto no guardado, ¿qué debes escribir en el prompt (:)?", opts: [":rescue", ":restore", ":recover", ":undelete"], ans: 2, exp: "El comando :recover ordena a vi que absorba la información de la memoria caché del archivo .swp y la aplique sobre tu lienzo actual." },
+            { q: "3. Recién lograste salvar tu archivo con :recover, y lo guardaste correctamente en el disco (:wq). Sin embargo, cada vez que abres el archivo, 'vi' te sigue arrojando la pantalla roja de error de Swap. ¿Por qué?", opts: ["Porque debes reiniciar la terminal.", "Porque es un bug en Linux Debian.", "Porque 'vi' jamás borra el archivo oculto .swp automáticamente por seguridad. Eres tú quien debe borrarlo manualmente con el comando de bash 'rm .archivo.swp'.", "Porque no tienes permisos root."], ans: 2, exp: "Hasta que no destruyas el archivo Swap fantasma en la carpeta, vi asumirá que hubo otra caída de sistema y tratará de 'ayudarte'." },
+            { q: "4. Necesitas depurar un error que el sistema reporta en la 'línea 400'. ¿Qué comando en vi debes ejecutar para que aparezca una columna con números en el lado izquierdo de la pantalla?", opts: [":show lines", ":set nu (set number)", ":number on", ":add num"], ans: 1, exp: "Para desactivarlo y tener la pantalla limpia de nuevo, se usa el comando contrario: ':set nonu'." },
+            { q: "5. Estás al principio de un documento enorme de logs. Quieres saltar inmediatamente a la última línea absoluta del archivo sin tener que navegar. ¿Qué tecla MAYÚSCULA presionas?", opts: ["E (End)", "B (Bottom)", "G (Mayúscula)", "L (Last)"], ans: 2, exp: "La letra G mayúscula en vi representa el abismo final del documento." },
+            { q: "6. Estás en la línea 15 y necesitas ir a la línea 800 de inmediato. ¿Cómo logras este salto de precisión en vi?", opts: ["Escribes :800 y presionas Enter.", "Presionas G800.", "Presionas 800L.", "No se puede, debes usar Av Pág."], ans: 0, exp: "El modo de línea de comandos (:) también acepta números de línea, catapultando el cursor de inmediato." },
+            { q: "7. Estás ordenando código y notas que la frase de la línea de abajo pertenece realmente al final de la línea donde tienes el cursor actualmente. ¿Qué tecla MAYÚSCULA presionarías para 'unirlas' (Join)?", opts: ["U (Unify)", "J (Join)", "M (Merge)", "C (Combine)"], ans: 1, exp: "La tecla 'J' absorbe la línea inferior y la pega a la tuya separándolas por un solo espacio." },
+            { q: "8. Acabas de realizar una operación destructiva compleja: presionaste '4dd' para borrar cuatro líneas. Te mueves más abajo y necesitas borrar otras 4 líneas. ¿Cuál es el botón 'Mágico' que REPETIRÁ exactamente tu última acción, ahorrándote teclear el comando?", opts: ["El signo de exclamación (!)", "La letra R (Repeat)", "El botón de Punto (.)", "El asterisco (*)"], ans: 2, exp: "El Punto (.) es el botón más eficiente de vim. Guarda tu última acción (sea borrar, insertar o cambiar) y la dispara de nuevo." },
+            { q: "9. Tienes el cursor sobre la letra 'A' mayúscula. Presionas la tecla de la virgulilla (la tilde ~ de la eñe). ¿Qué sucede?", opts: ["Se borra la letra.", "La 'A' mayúscula se convierte instantáneamente en 'a' minúscula, y el cursor avanza un espacio a la derecha.", "Se marca la palabra entera.", "Se encripta el texto."], ans: 1, exp: "El atajo '~' es el 'Toggle Case'. Si lo dejas presionado, puedes invertir la capitalización de una palabra entera en un segundo." },
+            { q: "10. ¿Cuál de los siguientes comandos revelaría una gigantesca lista técnica que muestra todas las opciones y variables internas de configuración activadas y desactivadas en tu sesión actual de vi?", opts: [":config", ":show all", ":set all", ":options"], ans: 2, exp: "Escribir ':set all' revela el verdadero tamaño y complejidad de vim bajo el capó (tabulaciones, colores, auto-indentes, etc)." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLIII - Editor VI (Sustituir y Guardar)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.2rem 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; }
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .vi-container { display: flex; height: 100%; flex-direction: column; justify-content: space-between; font-family: monospace;}
+        .vi-content { flex-grow: 1; outline: none; position: relative;}
+        .vi-statusbar { background-color: var(--text-main); color: var(--bg-main); padding: 2px 8px; font-weight: bold; font-size: 0.85rem; display: flex; justify-content: space-between; align-items: center;}
+        .vi-cursor { background-color: rgba(255,255,255,0.7); color: black; }
+        .vi-cmdline { flex-grow: 1; display:flex; color: var(--bg-main) }
+        .vi-cmdline input { background: transparent; border: none; color: var(--bg-main); font-family: monospace; font-weight: bold; width: 100%; outline: none; font-size: 0.85rem;}
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#ex-mode">1. Modo Línea de Comandos (:)</a></li>
+                <li><a href="#sustituir">2. Buscar y Reemplazar (:s)</a></li>
+                <li><a href="#guardar">3. Guardar y Salir (:w, :q, :x)</a></li>
+                <li><a href="#terminal">4. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">5. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLIII: <span>VI (Sustituir y Guardar)</span></h1>
+            <p>Aprende a ejecutar cambios masivos en documentos gigantes. Descubre cómo invocar el prompt oculto de VI para buscar y reemplazar palabras automáticamente y guarda tu trabajo de forma segura.</p>
+        </section>
+
+        <!-- SECCIÓN 1: MODO EX -->
+        <section class="card animate-on-scroll" id="ex-mode">
+            <h2>01. El Modo de Línea de Comandos (`:`)</h2>
+            <p>Aparte del Modo Comando y el Modo Edición que ya vimos, <code>vi</code> tiene un estado especial que se activa presionando la tecla de <strong>dos puntos (<code>:</code>)</strong>.</p>
+
+            <p>Al presionarlo, verás que el cursor salta a la esquina inferior izquierda de la pantalla. Aquí es donde podemos teclear instrucciones avanzadas de administración de archivos, como guardar en el disco duro o hacer búsquedas complejas con expresiones regulares.</p>
+        </section>
+
+        <!-- SECCIÓN 2: SUSTITUIR -->
+        <section class="card animate-on-scroll" id="sustituir">
+            <h2>02. Buscar y Reemplazar (`:s`)</h2>
+            <p>La letra <strong>s</strong> (substitute) es el motor de reemplazo. Su sintaxis es estricta y utiliza barras diagonales (<code>/</code>) para separar los valores.</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Comando</th>
+                            <th>Efecto de la Sustitución</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>:s/viejo/nuevo/</code></td>
+                            <td>Reemplaza únicamente la <strong>primera coincidencia</strong> que encuentre en la <strong>línea actual</strong>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>:s/viejo/nuevo/g</code></td>
+                            <td>Reemplaza <strong>todas las coincidencias</strong> (Global), pero SOLO dentro de la <strong>línea actual</strong>.</td>
+                        </tr>
+                        <tr>
+                            <td><code>:%s/viejo/nuevo/g</code></td>
+                            <td>Reemplaza absolutamente todo en el <strong>Documento Entero</strong>. El símbolo <code>%</code> indica "todas las líneas".</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="highlight-box">
+                <strong>¿Te equivocaste? (Deshacer):</strong> Si hiciste un reemplazo masivo y destruiste el archivo, presiona la tecla <strong><code>u</code> (Undo)</strong> en el Modo Comando normal para deshacer inmediatamente tu última acción.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: GUARDAR -->
+        <section class="card animate-on-scroll" id="guardar">
+            <h2>03. Operaciones de Archivo (Guardar y Salir)</h2>
+            <p>Recuerda que <code>vi</code> edita el archivo en la memoria volátil (RAM). Hasta que no le digas que escriba los cambios, el disco duro no se entera de nada.</p>
+
+            <ul>
+                <li><strong><code>:w</code> (Write):</strong> Guarda el progreso en el disco duro, pero <em>no cierra el editor</em>.</li>
+                <li><strong><code>:w nuevo_nombre.txt</code></strong>: Guarda una copia del trabajo actual bajo un nombre distinto (Guardar Como).</li>
+                <li><strong><code>:q</code> (Quit):</strong> Cierra el programa. <em>(Fallará si hay cambios sin guardar)</em>.</li>
+                <li><strong><code>:q!</code> (Force Quit):</strong> Cierra el programa y <strong>DESTRUYE</strong> todos los cambios sin guardar. Ideal cuando dañas un archivo de configuración por accidente y quieres huir sin alterar el sistema.</li>
+            </ul>
+
+            <div class="highlight-box warning">
+                <strong>El atajo del Sysadmin:</strong> Para guardar cambios y salir inmediatamente al Bash en un solo paso, puedes usar <code>:wq</code> o aún más rápido, simplemente <strong><code>:x</code></strong>. Ambos hacen exactamente lo mismo.
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>04. Terminal Simulada `VI`</h2>
+            <p>Juega con el prompt de dos puntos (<code>:</code>). Intenta cambiar globalmente la palabra 'Tierra' por 'Marte' y luego guarda el archivo y sal del editor.</p>
+            
+            <div class="terminal-container" style="height:400px; display:flex; flex-direction:column; user-select:none;">
+                <div class="terminal-header" style="flex-shrink:0;">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                
+                <div id="vi-view" class="vi-container">
+                    <div class="vi-content" id="vi-text-area" tabindex="0">
+                        <!-- Renderizado por JS -->
+                    </div>
+                    <div class="vi-statusbar" id="vi-status">
+                        <div class="vi-cmdline" id="cmdline-container" style="display:none">
+                            <span style="margin-right:2px">:</span><input type="text" id="cmd-input" readonly autocomplete="off" spellcheck="false">
+                        </div>
+                        <span id="vi-mode-indicator" style="margin-right:auto">"planetas.txt" 3L</span>
+                        <span id="vi-coords">1,0</span>
+                    </div>
+                </div>
+
+                <div class="terminal-controls" id="term-controls" style="flex-shrink:0;">
+                    <button class="btn-term" onclick="typeCmd('%s/Tierra/Marte/g')">:%s/Tierra/Marte/g</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="pressKey('u')">u (Deshacer)</button>
+                    <button class="btn-term" onclick="typeCmd('w')">:w (Guardar)</button>
+                    <button class="btn-term" onclick="typeCmd('q')">:q (Salir)</button>
+                    <button class="btn-term" style="border-color:var(--accent); color:var(--accent)" onclick="typeCmd('q!')">:q! (Forzar Salida)</button>
+                    <button class="btn-term" onclick="typeCmd('x')">:x (Guardar y Salir)</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear Simulación</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>05. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR VI ---
+        let curLineIdx = 0;
+        let textLines = [];
+        let historyStates = [];
+        let hasUnsavedChanges = false;
+        
+        const originalText = [
+            "La Tierra es el tercer planeta del sistema.",
+            "Muchos recursos existen en la Tierra.",
+            "Debemos proteger a la Tierra hoy."
+        ];
+
+        function resetSim() {
+            textLines = [...originalText];
+            curLineIdx = 0; 
+            historyStates = [];
+            hasUnsavedChanges = false;
+            document.getElementById('cmdline-container').style.display = 'none';
+            document.getElementById('vi-mode-indicator').style.display = 'inline-block';
+            document.getElementById('vi-mode-indicator').innerText = '"planetas.txt" 3L';
+            renderVi();
+        }
+
+        function saveState() {
+            historyStates.push([...textLines]);
+        }
+
+        function renderVi() {
+            const textArea = document.getElementById('vi-text-area');
+            let html = "";
+            for(let r = 0; r < textLines.length; r++) {
+                let line = textLines[r];
+                let lineHtml = "";
+                
+                if(line.length === 0) {
+                    if(r === curLineIdx) {
+                        lineHtml = `<span class="vi-cursor">&nbsp;</span>`;
+                    } else {
+                        lineHtml = `&nbsp;`;
+                    }
+                } else {
+                    if(r === curLineIdx) {
+                        lineHtml = `<span class="vi-cursor">${line[0]}</span>${line.slice(1)}`;
+                    } else {
+                        lineHtml = line;
+                    }
+                }
+                html += `<div>${lineHtml}</div>`;
+            }
+            
+            for(let i=0; i<3; i++) {
+                html += `<div style="color:var(--primary)">~</div>`;
+            }
+            textArea.innerHTML = html;
+            document.getElementById('vi-coords').innerHTML = `${curLineIdx+1},0`;
+        }
+
+        function setStatus(msg) {
+            document.getElementById('cmdline-container').style.display = 'none';
+            const ind = document.getElementById('vi-mode-indicator');
+            ind.style.display = 'inline-block';
+            ind.innerText = msg;
+        }
+
+        function pressKey(key) {
+            if(key === 'u') {
+                if(historyStates.length > 0) {
+                    textLines = historyStates.pop();
+                    hasUnsavedChanges = true;
+                    setStatus("1 change undone");
+                    renderVi();
+                } else {
+                    setStatus("Already at oldest change");
+                }
+            }
+        }
+
+        function executeCmd(cmdStr) {
+            document.getElementById('cmdline-container').style.display = 'none';
+            document.getElementById('vi-mode-indicator').style.display = 'inline-block';
+            
+            if(cmdStr === '%s/Tierra/Marte/g') {
+                saveState();
+                let replaceCount = 0;
+                let lineCount = 0;
+                for(let i=0; i<textLines.length; i++){
+                    if(textLines[i].includes('Tierra')){
+                        lineCount++;
+                        replaceCount += (textLines[i].match(/Tierra/g) || []).length;
+                        textLines[i] = textLines[i].replace(/Tierra/g, 'Marte');
+                    }
+                }
+                hasUnsavedChanges = true;
+                setStatus(`${replaceCount} substitutions on ${lineCount} lines`);
+                renderVi();
+            } else if (cmdStr === 'w') {
+                hasUnsavedChanges = false;
+                setStatus(`"planetas.txt" ${textLines.length}L written`);
+            } else if (cmdStr === 'q') {
+                if(hasUnsavedChanges) {
+                    setStatus("E37: No write since last change (add ! to override)");
+                } else {
+                    setStatus("[Terminal de Bash... (Editor cerrado)]");
+                    document.getElementById('vi-text-area').innerHTML = "";
+                }
+            } else if (cmdStr === 'q!') {
+                hasUnsavedChanges = false;
+                setStatus("[Terminal de Bash... (Editor cerrado a la fuerza)]");
+                document.getElementById('vi-text-area').innerHTML = "";
+            } else if (cmdStr === 'x' || cmdStr === 'wq') {
+                hasUnsavedChanges = false;
+                setStatus(`"planetas.txt" ${textLines.length}L written\n[Terminal de Bash... (Editor cerrado)]`);
+                document.getElementById('vi-text-area').innerHTML = "";
+            }
+        }
+
+        function typeCmd(cmd) {
+            document.getElementById('vi-mode-indicator').style.display = 'none';
+            const cmdCont = document.getElementById('cmdline-container');
+            const input = document.getElementById('cmd-input');
+            cmdCont.style.display = 'flex';
+            
+            input.value = "";
+            let i = 0;
+            let typeInterval = setInterval(() => {
+                input.value += cmd[i];
+                i++;
+                if(i >= cmd.length) {
+                    clearInterval(typeInterval);
+                    setTimeout(() => executeCmd(cmd), 400); // Wait a bit before executing
+                }
+            }, 50);
+        }
+
+        resetSim();
+
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué acción debes tomar en el teclado para activar el modo especial de Línea de Comandos en 'vi', el cual aparece en la esquina inferior izquierda?", opts: ["Presionar la barra espaciadora.", "Presionar la letra 'c'.", "Presionar la tecla de dos puntos (:) mientras estás en el Modo Comando normal.", "Presionar la tecla Tabulador."], ans: 2, exp: "El 'Prompt' de los dos puntos es la pasarela a las funciones avanzadas, como guardar en disco o realizar búsquedas y reemplazos complejos." },
+            { q: "2. Estás editando una línea y quieres cambiar la primera ocurrencia de la palabra 'viejo' por 'nuevo'. Abres el prompt (:). ¿Cuál es la sintaxis correcta?", opts: [":replace viejo nuevo", ":s/viejo/nuevo/", ":change viejo to nuevo", ":s-viejo-nuevo"], ans: 1, exp: "La letra 's' significa Sustituir, y las barras diagonales (/) son la barrera arquitectónica obligatoria para separar los términos." },
+            { q: "3. Ejecutas ':s/tierra/marte/'. Sin embargo, notas que solo se cambió la primera palabra 'tierra' de tu línea, pero la segunda palabra 'tierra' en la misma línea quedó intacta. ¿Qué bandera olvidaste añadir?", opts: ["-all", "La bandera 'g' (global) al final del comando, es decir: ':s/tierra/marte/g'.", "El asterisco (*).", "La bandera 'a'."], ans: 1, exp: "Sin la bandera 'g' (Global), la instrucción de sustitución de vi es 'perezosa' y se detiene en cuanto encuentra el primer éxito en la línea." },
+            { q: "4. Quieres que el reemplazo de 'tierra' a 'marte' no solo se aplique a tu línea actual, sino que se aplique masivamente a TODAS las líneas del archivo de configuración. ¿Qué símbolo precede al comando para indicar todo el documento?", opts: ["* (Asterisco)", "$ (Dólar)", "ALL", "% (Signo de Porcentaje)"], ans: 3, exp: "El comando maestro de Sysadmin es: ':%s/tierra/marte/g'. El porcentaje le dice a vi que aplique la regla desde la línea 1 hasta el final." },
+            { q: "5. Acabas de hacer un reemplazo masivo e inyectaste un error que rompió el documento entero. ¿Qué tecla presionas rápidamente (en Modo Comando normal) para DESHACER esta última barbaridad?", opts: ["Ctrl + Z", "Backspace", "La tecla 'u' (Undo).", "R (Reverse)"], ans: 2, exp: "La 'u' minúscula retrocede en la historia de los cambios. Puedes presionarla varias veces para deshacer múltiples errores pasados." },
+            { q: "6. Ya terminaste de añadir un nuevo usuario en tu archivo de configuración y quieres GUARDAR el progreso físico en el disco duro, pero quieres mantener el archivo abierto porque seguirás trabajando. ¿Qué tecleas?", opts: [":save", ":w (Write)", ":keep", ":g"], ans: 1, exp: "El comando :w escribe el buffer actual en el sistema de archivos del servidor." },
+            { q: "7. Estás viendo un archivo, te aburriste y tecleas ':q' para salir. El programa pita, te arroja un mensaje rojo 'No write since last change' y se niega a cerrarse. ¿Por qué?", opts: ["Porque la letra q es incorrecta.", "Porque no tienes internet.", "Porque modificaste el texto en algún punto y 'vi' te está protegiendo para que no cierres la ventana y pierdas tu trabajo no guardado.", "Porque el sistema está bloqueado."], ans: 2, exp: "Como medida de precaución histórica, vi nunca desechará tu trabajo silenciosamente si intentas salir de la manera formal." },
+            { q: "8. Destrozaste un archivo de configuración crítico y entraste en pánico. Sabes que si lo guardas, el servidor dejará de funcionar. ¿Cómo obligas a 'vi' a CERRARSE destruyendo todas tus modificaciones para que el archivo vuelva a estar como al principio?", opts: [":exit-error", ":q! (Quit Force / Salir Forzado)", ":kill", ":undo-all"], ans: 1, exp: "El signo de exclamación (!) le ordena a vi ignorar la seguridad y matar el proceso sin volcar la memoria RAM al disco duro." },
+            { q: "9. Eres un administrador ocupado y no tienes tiempo para teclear ':w' y luego ':q'. ¿Qué atajo rápido de dos teclas te permite Guardar el documento y Cerrarlo instantáneamente al mismo tiempo?", opts: [":sq", ":x (o su equivalente :wq)", ":end", ":fw"], ans: 1, exp: "El comando :x es la navaja suiza para entrar, hacer un cambio rápido de configuración y desaparecer devolviendo el archivo al disco duro." },
+            { q: "10. Quieres hacer un 'Guardar Como' (Save As) del archivo actual 'planeta.txt' para crear un archivo nuevo llamado 'tierra.txt' sin destruir el original. ¿Qué escribes en el prompt?", opts: [":save_as tierra.txt", ":w tierra.txt", ":copy tierra.txt", ":c tierra.txt"], ans: 1, exp: "Si le pasas un argumento al comando :w, vi hará un volcado de memoria creando un archivo nuevo con ese nombre en tu disco duro." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
