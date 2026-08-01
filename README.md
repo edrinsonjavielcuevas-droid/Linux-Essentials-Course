@@ -20,6 +20,7 @@ Currently deployed modules covering the core foundations:
 * **18.** `Piping (|) and Process Chaining`
 * **19.** `Word Counting & Output Splitting (wc, tee)`
 * **20.** `Advanced Text Searching (grep)`
+* **21.** ETC..
 
 ## ⚙️ Tech Stack & Environment
 * **OS Environment:** Fedora / Kali Linux 
