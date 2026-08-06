@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux LI - Shell Scripting (La cláusula CASE)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; line-height: 1.8;}
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+        .highlight-box.info { border-left-color: var(--primary); background-color: rgba(88, 166, 255, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-action { color: var(--secondary); border-color: var(--secondary); }
+        .btn-term.btn-action:hover { background-color: var(--secondary); color: var(--bg-main); }
+        
+        .terminal-input-group { display: none; align-items: center; gap: 10px; flex-grow: 1; }
+        .terminal-input-group input { background-color: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-color); padding: 0.5rem; border-radius: 4px; font-family: monospace; outline: none; flex-grow: 1; }
+        .terminal-input-group button { background-color: var(--secondary); color: var(--bg-main); border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#case">1. La Cláusula CASE</a></li>
+                <li><a href="#sintaxis">2. Sintaxis y Terminadores</a></li>
+                <li><a href="#patrones">3. Patrones de Búsqueda Avanzados</a></li>
+                <li><a href="#proyecto">4. Refactorizando el Menú</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos LI: <span>Shell Scripting (La cláusula CASE)</span></h1>
+            <p>Dile adiós al caos de los condicionales infinitos. Descubre cómo la estructura CASE te permite evaluar una misma variable contra decenas de opciones y patrones de texto, limpiando tu código y haciéndolo profesional.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CASE -->
+        <section class="card animate-on-scroll" id="case">
+            <h2>01. El Reemplazo Limpio de `if-elif`</h2>
+            <p>En el capítulo anterior construimos un menú usando un enorme bloque de <code>if</code>, seguido de múltiples <code>elif</code>. Aunque funciona, si tu menú crece a 20 opciones, el código se vuelve ilegible.</p>
+
+            <p>Para solucionar esto, Bash hereda de otros lenguajes de programación la cláusula <strong><code>case</code></strong> (también conocida como Switch). Esta herramienta toma <strong>una sola variable</strong> y la compara contra una lista de casos o "patrones". Si encuentra una coincidencia, ejecuta las órdenes de ese caso y salta al final.</p>
+        </section>
+
+        <!-- SECCIÓN 2: SINTAXIS -->
+        <section class="card animate-on-scroll" id="sintaxis">
+            <h2>02. Sintaxis y el Terminador de Bloque (`;;`)</h2>
+            <p>La estructura de un bloque <code>case</code> tiene reglas de puntuación estrictas que no debes olvidar:</p>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">case</span> $opcion <span style="color:var(--accent)">in</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;1<span style="color:var(--secondary)">)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">date</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--accent)">;;</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;2<span style="color:var(--secondary)">)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">uptime</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--accent)">;;</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--secondary)">*)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "Opción inválida"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--accent)">;;</span><br>
+<span style="color:var(--accent)">esac</span></code>
+            </div>
+
+            <div class="highlight-box warning">
+                <strong>Anatomía vital:</strong><br>
+                <ul>
+                    <li>Cada caso posible debe terminar con un <strong>paréntesis de cierre <code>)</code></strong>.</li>
+                    <li>Las órdenes de cada caso <strong>DEBEN</strong> finalizar con un <strong>doble punto y coma <code>;;</code></strong>. Esto le dice a Bash: "Ya terminé esta tarea, no leas los demás casos y vete al final".</li>
+                    <li>El comodín <strong><code>*)</code></strong> actúa como el <code>else</code> global. Atrapa cualquier cosa que el usuario haya escrito que no coincida con los casos anteriores.</li>
+                    <li>El bloque entero se cierra con la palabra <strong><code>esac</code></strong> (la palabra case al revés).</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: PATRONES -->
+        <section class="card animate-on-scroll" id="patrones">
+            <h2>03. Expresiones Regulares en `case`</h2>
+            <p>La verdadera magia de <code>case</code> es que no solo evalúa opciones estáticas como "1" o "2". Es capaz de utilizar el motor de comodines de Bash para atrapar patrones complejos de texto ingresados por el usuario:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Patrón</th>
+                            <th>Interpretación de Bash</th>
+                            <th>Ejemplo de Match</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>x | X )</code></td>
+                            <td>El operador tubería (<code>|</code>) funciona como un OR lógico. Atrapa "x" minúscula O "X" mayúscula.</td>
+                            <td>Usuario digita: <code>X</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>[0-9] )</code></td>
+                            <td>Atrapa si el usuario digitó <strong>un solo número</strong> comprendido entre el 0 y el 9.</td>
+                            <td>Usuario digita: <code>5</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>[a-zA-Z] )</code></td>
+                            <td>Atrapa si el usuario digitó <strong>una sola letra</strong> del abecedario, sin importar mayúsculas.</td>
+                            <td>Usuario digita: <code>h</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>*a )</code></td>
+                            <td>El asterisco representa "cualquier cantidad de texto". Esto atrapa cualquier palabra que <strong>termine</strong> con la letra "a".</td>
+                            <td>Usuario digita: <code>casa</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: PROYECTO -->
+        <section class="card animate-on-scroll" id="proyecto">
+            <h2>04. Refactorizando el Menú (`monitor.sh`)</h2>
+            <p>Mira cómo se reduce y se limpia el código de nuestro menú de monitoreo del capítulo anterior utilizando la potencia y claridad de la cláusula <code>case</code>:</p>
+
+            <div class="code-block">
+                <code><span class="code-cmd">read</span> -p "Introduzca una opción (1-4): " opcion<br><br>
+<span style="color:var(--accent)">case</span> $opcion <span style="color:var(--accent)">in</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;1)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">date</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;;;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;2)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">cat</span> /etc/passwd | wc -l<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;;;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;3)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">uptime</span> -s<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;;;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;4)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--accent)">exit</span> 0<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;;;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;*)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "Introduzca un valor entre 1 y 4"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--accent)">exit</span> 5<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;;;<br>
+<span style="color:var(--accent)">esac</span></code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada `caracteres.sh`</h2>
+            <p>Ejecuta este script que analiza patrones de texto. Intenta escribir una sola letra, un número, una palabra terminada en "a" y la letra "X" mayúscula o minúscula.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Laboratorio CASE Iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Tu script caracteres.sh está listo.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <div id="standard-controls" style="display:flex; flex-wrap:wrap; gap:0.6rem; width:100%">
+                        <button class="btn-term btn-action" onclick="runSimCommand('trigger_script')">./caracteres.sh</button>
+                        <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear Simulación</button>
+                    </div>
+                    <div class="terminal-input-group" id="input-group">
+                        <input type="text" id="term-input" placeholder="Introduce una palabra o número..." autocomplete="off">
+                        <button onclick="submitInput()">ENTER</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR BASH ---
+        const termBody = document.getElementById('term-body');
+        const standardControls = document.getElementById('standard-controls');
+        const inputGroup = document.getElementById('input-group');
+        const termInput = document.getElementById('term-input');
+        
+        let pendingReadMode = false;
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~/scripts</span>$ `;
+        }
+
+        function appendTerm(command, output, isError=false, isSuccessColor=false) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                if(isSuccessColor) result.style.color = "var(--secondary)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function resetSim() {
+            termBody.innerHTML = '';
+            pendingReadMode = false;
+            standardControls.style.display = 'flex';
+            inputGroup.style.display = 'none';
+            termInput.value = '';
+            let initHtml = `<div class="term-output-line">Laboratorio CASE Iniciado.</div>
+                            <div class="term-output-line" style="color:var(--text-muted)">Tu script caracteres.sh está listo.</div><br>`;
+            termBody.innerHTML = initHtml;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'trigger_script':
+                    appendTerm("./caracteres.sh", "Introduce una palabra o número: ");
+                    pendingReadMode = true;
+                    standardControls.style.display = 'none';
+                    inputGroup.style.display = 'flex';
+                    termInput.focus();
+                    break;
+            }
+        }
+
+        function submitInput() {
+            if(pendingReadMode) {
+                let val = termInput.value.trim();
+                let output = "";
+                
+                // Emulate CASE logic
+                if (val === 'x' || val === 'X') {
+                    output = "Es una X mayúscula o minúscula";
+                } else if (val.match(/^[a-zA-Z]$/)) {
+                    output = "Es una sola letra del abecedario";
+                } else if (val.match(/^[0-9]$/)) {
+                    output = "Es un número entre 0 y 9";
+                } else if (val.endsWith('a')) {
+                    output = "Es una palabra terminada en 'a'";
+                } else {
+                    output = "Es otro carácter o palabra.";
+                }
+                
+                const responseDiv = document.createElement('div');
+                responseDiv.className = 'term-output-line';
+                responseDiv.innerHTML = `<span style="color:var(--text-main)">${val}</span><br><span style="color:var(--secondary)">${output}</span>`;
+                termBody.appendChild(responseDiv);
+                
+                termBody.scrollTop = termBody.scrollHeight;
+                
+                // Cleanup
+                pendingReadMode = false;
+                standardControls.style.display = 'flex';
+                inputGroup.style.display = 'none';
+                termInput.value = '';
+            }
+        }
+        
+        termInput.addEventListener("keyup", function(event) {
+            if (event.key === "Enter") {
+                submitInput();
+            }
+        });
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es el principal beneficio de refactorizar un menú que usaba muchos 'elif' para que utilice la cláusula 'case'?", opts: ["Hace que el código se ejecute en memoria RAM en lugar del disco.", "Permite que el script funcione sin permisos root.", "Mejora masivamente la legibilidad y el orden del código al evaluar una misma variable contra una lista vertical de casos posibles, en lugar de repetir la evaluación matemática cada vez.", "Permite cambiar la interfaz a modo gráfico."], ans: 2, exp: "Case (o Switch en otros lenguajes) está diseñado específicamente para enrutar decisiones de opción múltiple de forma estética y eficiente." },
+            { q: "2. En la estructura obligatoria de un bloque 'case' en Bash, ¿qué símbolo debe colocarse inmediatamente después del valor del patrón que se va a evaluar (por ejemplo, después de poner un 1)?", opts: ["Un paréntesis de cierre:  1)", "Un punto y coma:  1;", "Dos puntos:  1:", "Una llave:  1{"], ans: 0, exp: "El paréntesis de cierre actúa como el final del enunciado de la etiqueta del caso en la sintaxis de Bash." },
+            { q: "3. Ya escribiste las órdenes que querías que se ejecutaran si el usuario presiona '1'. ¿Con qué secuencia de caracteres debes FINALIZAR obligatoriamente ese caso para indicarle a Linux que salte fuera del bloque 'case' y no lea las opciones de abajo?", opts: ["break", "exit", ":: (Doble dos puntos)", ";; (Doble punto y coma)"], ans: 3, exp: "El doble punto y coma (;;) cumple la función de la palabra reservada 'break' que se utiliza en la mayoría de lenguajes de programación modernos." },
+            { q: "4. Estás programando un bloque 'case' y quieres atrapar el escenario donde el usuario introdujo una opción errónea que no existía en tu menú. ¿Qué comodín utilizas para crear la condición 'por defecto' o 'cualquier otra cosa'?", opts: ["default)", "else)", "*)", "other)"], ans: 2, exp: "El asterisco (*) es el comodín universal de Linux para 'cualquier carácter o conjunto de caracteres', funcionando perfectamente como la red de seguridad o 'else' final." },
+            { q: "5. ¿Cuál es la palabra reservada correcta que se utiliza para CERRAR definitivamente un bloque entero de la cláusula 'case'?", opts: ["endcase", "esac", "fi", "done"], ans: 1, exp: "Siguiendo la tradición de Bash (donde 'if' se cierra con 'fi'), el bloque 'case' se cierra escribiendo la palabra al revés: 'esac'." },
+            { q: "6. Dentro de una evaluación 'case', quieres que la misma orden se ejecute tanto si el usuario escribe 's' minúscula como 'S' mayúscula. ¿Cómo escribes el patrón utilizando el operador lógico OR?", opts: ["s & S)", "s | S)", "s || S)", "s or S)"], ans: 1, exp: "A diferencia del '||' usado en los comandos de consola, dentro de la etiqueta del patrón del case se utiliza una sola tubería vertical (|) para indicar alternativas." },
+            { q: "7. Has colocado el patrón '[0-9])' en tu menú de case. ¿Qué sucederá si el usuario digita el número '15'?", opts: ["Se ejecuta el bloque correctamente.", "El bloque no se ejecutará, porque el patrón '[0-9]' estrictamente busca la coincidencia de un UNICO carácter numérico. Al digitar '15' (dos caracteres), Bash no lo encontrará válido y saltará al comodín por defecto.", "Dará un error del sistema.", "Se ejecutará 15 veces."], ans: 1, exp: "Los corchetes en expresiones regulares designan una 'clase de caracteres', pero están limitados a atrapar un solo carácter a la vez a menos que se usen cuantificadores avanzados." },
+            { q: "8. ¿Qué significa el patrón de búsqueda '*a)' dentro de un bloque case?", opts: ["Cualquier texto que comience con 'a'.", "Únicamente la letra 'a'.", "Cualquier texto o cadena de palabras siempre y cuando el ÚLTIMO carácter ingresado sea la letra 'a'.", "Todos los archivos del directorio 'a'."], ans: 2, exp: "El asterisco (*) atrapa 'lo que sea', y la 'a' final ancla la expresión. Palabras como 'casa' o 'computadora' entrarán por este caso." },
+            { q: "9. Escribes un patrón de búsqueda '[a-zA-Z])' para evaluar el teclado del usuario. ¿Qué entradas atrapará exitosamente esta condición?", opts: ["Atrapará cualquier entrada que consista en una sola letra del abecedario inglés, sin importar si el usuario tecleó en mayúscula o en minúscula.", "Atrapará palabras completas.", "Atrapará números y letras.", "Dará error de sintaxis."], ans: 0, exp: "Este es el estándar para asegurar que la entrada es estrictamente alfabética unitaria, cubriendo ambos espectros de capitalización simultáneamente." },
+            { q: "10. Te percatas de que en tu script, si el usuario escribe algo inválido, el sistema pasa por el caso '*)', imprime el mensaje de error y luego el código continúa ejecutando cosas de más abajo que no debían ejecutarse. ¿Qué comando olvidaste poner dentro del caso '*)'?", opts: ["stop", "pause", "exit (con algún código de error, ej: exit 5)", "break"], ans: 2, exp: "El doble punto y coma (;;) solo saca al sistema del bloque 'case', pero el script seguirá corriendo la línea de abajo. Debes usar 'exit' para abortar completamente el programa." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

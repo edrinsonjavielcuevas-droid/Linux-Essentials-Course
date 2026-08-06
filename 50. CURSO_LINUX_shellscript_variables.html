@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLVI - Shell Scripting (Variables y Matemáticas)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; line-height: 1.8;}
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+        .highlight-box.info { border-left-color: var(--primary); background-color: rgba(88, 166, 255, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-action { color: var(--secondary); border-color: var(--secondary); }
+        .btn-term.btn-action:hover { background-color: var(--secondary); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#persistencia">1. Persistencia del $PATH</a></li>
+                <li><a href="#export">2. Variables y el Comando Export</a></li>
+                <li><a href="#matematicas">3. Matemáticas en Bash</a></li>
+                <li><a href="#soluciones">4. Expr, $(()) y Let</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLVI: <span>Shell Scripting (Variables y Matemáticas)</span></h1>
+            <p>Supera los obstáculos iniciales de la programación en Linux. Aprende a hacer que tus variables sobrevivan entre diferentes programas, cómo lograr que tus configuraciones de entorno sean permanentes y cómo forzar a Bash a que entienda las matemáticas reales.</p>
+        </section>
+
+        <!-- SECCIÓN 1: PERSISTENCIA -->
+        <section class="card animate-on-scroll" id="persistencia">
+            <h2>01. Persistencia de Entorno (`.profile` y `.bashrc`)</h2>
+            <p>En el capítulo anterior vimos cómo añadir nuestra carpeta de scripts al <code>$PATH</code> del sistema usando <code>PATH=$PATH:~/scripts</code>. El problema es que esta alteración <strong>solo dura mientras la ventana de la terminal esté abierta</strong>. Si la cierras, la configuración se esfuma.</p>
+
+            <div class="highlight-box info">
+                <strong>La Solución Permanente:</strong> Cada vez que un usuario inicia sesión, Linux lee en secreto unos archivos ocultos ubicados en su carpeta Home (como <code>.profile</code> o <code>.bashrc</code>). Si inyectamos nuestro código de <code>$PATH</code> al final de ese archivo usando el editor <code>vi</code>, Linux lo cargará automáticamente en cada reinicio.
+            </div>
+
+            <div class="code-block">
+                <span class="code-comment"># En lugar de reiniciar, obliga a Linux a "leer" el archivo ahora mismo usando el comando 'source' (o un punto y espacio)</span><br>
+                <code><span class="code-cmd">.</span> .profile</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: EXPORT -->
+        <section class="card animate-on-scroll" id="export">
+            <h2>02. Variables Locales vs Variables Globales (`export`)</h2>
+            <p>Para crear una variable en la terminal de Linux, simplemente le asignas un valor: <code>nombre="Juan"</code>. Luego la llamas con el signo de dólar: <code>echo $nombre</code>. Pero aquí surge un problema de <strong>Alcance (Scope)</strong>.</p>
+
+            <div class="highlight-box warning">
+                Si creas una variable en tu terminal, y luego mandas a ejecutar un archivo Script que utiliza esa variable, el Script fallará o no mostrará nada. ¿Por qué? Porque los Scripts se ejecutan en su propia burbuja o "Sub-Shell" aislada de tu terminal.
+            </div>
+
+            <p>Para solucionar esto, utilizamos el comando <strong><code>export</code></strong>. Al "exportar" una variable, le dices a Linux: <em>"Haz que esta variable sea global y pública para que cualquier Sub-Shell o Script hijo que yo lance pueda heredarla y leerla."</em></p>
+
+            <div class="code-block">
+                <span class="code-comment"># Creación e Inyección Global</span><br>
+                <code><span class="code-cmd">export</span> mensaje="Hola a todos"</code><br><br>
+                <span class="code-comment"># Ahora cualquier script.sh que contenga 'echo $mensaje' funcionará perfectamente.</span>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: MATEMATICAS -->
+        <section class="card animate-on-scroll" id="matematicas">
+            <h2>03. El Problema Matemático en Bash (Strings)</h2>
+            <p>A diferencia de lenguajes de programación modernos como Python o Java, la terminal de Linux (Bash) es extremadamente simple y <strong>trata todo como si fuera texto (cadenas de caracteres / Strings)</strong> por defecto.</p>
+
+            <p>Si declaras dos variables <code>v1=10</code> y <code>v2=20</code>, e intentas sumar sus valores usando el comando normal de impresión en pantalla, te encontrarás con una sorpresa:</p>
+            <div class="code-block">
+                <code><span class="code-cmd">echo</span> $v1 + $v2</code><br>
+                <span class="code-comment">> 10 + 20</span>
+            </div>
+            <p>Linux literalmente dibujó el número 10, un símbolo de suma, y el número 20. No resolvió la operación matemática porque asumió que querías imprimir una frase.</p>
+        </section>
+
+        <!-- SECCIÓN 4: SOLUCIONES ARITMÉTICAS -->
+        <section class="card animate-on-scroll" id="soluciones">
+            <h2>04. Soluciones Aritméticas (`expr`, `$(( ))`, `let`)</h2>
+            <p>Para obligar a Linux a que active su calculadora interna y trate a las variables como números reales, la historia de Unix nos ha dejado tres métodos principales:</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Método</th>
+                            <th>Sintaxis y Ejemplo</th>
+                            <th>Uso / Observación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>El Clásico (`expr`)</strong></td>
+                            <td><code><span class="code-cmd">expr</span> $v1 + $v2</code></td>
+                            <td>Muy antiguo. Es <strong>estrictamente obligatorio dejar espacios en blanco</strong> antes y después del operador matemático, o fallará.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>El Moderno POSIX (`$(( ))`)</strong></td>
+                            <td><code><span class="code-cmd">echo</span> $(( $v1 * $v2 ))</code></td>
+                            <td>Es el método oficial y más recomendado actualmente. Todo lo que metas dentro del <strong>doble paréntesis</strong> será evaluado matemáticamente antes de devolvértelo.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>El Simplificado (`let`)</strong></td>
+                            <td><code><span class="code-cmd">let</span> v3=10*35</code></td>
+                            <td>Una función rápida para hacer operaciones y asignarlas directamente a una variable de un solo golpe.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Comprueba por ti mismo el problema de los textos vs números en Bash, solucionalo usando el doble paréntesis y haz que tus variables sean heredables.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Laboratorio Aritmético Iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('decl_vars')">v1=10; v2=20</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('echo_fail')">echo $v1 + $v2</button>
+                    <button class="btn-term" onclick="runSimCommand('expr_math')">expr $v1 + $v2</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('posix_math')">echo $(( $v1 * $v2 ))</button>
+                    <button class="btn-term" onclick="runSimCommand('export_var')">export v1</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR BASH ---
+        const termBody = document.getElementById('term-body');
+        let varsDeclared = false;
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~</span>$ `;
+        }
+
+        function appendTerm(command, output, isError=false, isSuccessColor=false) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                if(isSuccessColor) result.style.color = "var(--secondary)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function resetSim() {
+            termBody.innerHTML = '';
+            varsDeclared = false;
+            let initHtml = `<div class="term-output-line">Laboratorio Aritmético Iniciado.</div><br>`;
+            termBody.innerHTML = initHtml;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'decl_vars':
+                    varsDeclared = true;
+                    appendTerm("v1=10; v2=20", "");
+                    break;
+                case 'echo_fail':
+                    if (varsDeclared) {
+                        appendTerm("echo $v1 + $v2", "10 + 20");
+                    } else {
+                        appendTerm("echo $v1 + $v2", " + ");
+                    }
+                    break;
+                case 'expr_math':
+                    if (varsDeclared) {
+                        appendTerm("expr $v1 + $v2", "30", false, true);
+                    } else {
+                        appendTerm("expr $v1 + $v2", "expr: syntax error: missing argument after '+'", true);
+                    }
+                    break;
+                case 'posix_math':
+                    if (varsDeclared) {
+                        appendTerm("echo $(( $v1 * $v2 ))", "200", false, true);
+                    } else {
+                        appendTerm("echo $(( $v1 * $v2 ))", "bash:  *  : syntax error: operand expected (error token is \"*  \")", true);
+                    }
+                    break;
+                case 'export_var':
+                    if (varsDeclared) {
+                        appendTerm("export v1", "");
+                    } else {
+                        appendTerm("export v1", ""); // export empty is valid bash
+                    }
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Si modificas la variable $PATH escribiendo 'PATH=$PATH:~/scripts' en tu terminal, pero luego reinicias la computadora, ¿qué sucederá?", opts: ["Los scripts se borrarán.", "El cambio se perderá. La variable $PATH volverá a su estado por defecto ya que las modificaciones hechas en la terminal son solo temporales para la sesión actual.", "El cambio será permanente.", "Linux dará error de sistema."], ans: 1, exp: "Todo lo que escribas en la consola vive en la RAM y se destruye al cerrar la sesión, a menos que lo guardes en un archivo físico de configuración." },
+            { q: "2. Para hacer que tus cambios al $PATH sobrevivan a un reinicio, debes guardar la instrucción en un archivo oculto que Linux lee automáticamente cada vez que el usuario inicia sesión. ¿Cuál de estos es un archivo válido para este propósito?", opts: ["/boot/grub", "/etc/passwd", ".profile (o .bashrc)", "script.sh"], ans: 2, exp: "El archivo '.profile' (junto con .bashrc) es el punto de entrada de la inicialización de entorno de tu usuario." },
+            { q: "3. Acabas de editar y guardar cambios en el archivo '.profile'. Sin embargo, no quieres tener que cerrar sesión y volver a entrar para que el sistema lea tus cambios. ¿Qué comando obliga a Linux a leer y cargar las variables del archivo inmediatamente?", opts: ["execute .profile", "load .profile", ". .profile (El comando source, representado por un punto, un espacio y el nombre del archivo)", "run .profile"], ans: 2, exp: "Ejecutar '. .profile' o 'source .profile' absorbe el contenido del archivo y actualiza tu terminal actual en vivo." },
+            { q: "4. Creaste una variable en tu terminal usando 'valor=100'. Luego ejecutas un script tuyo (ej. './programa.sh') que internamente intenta imprimir esa variable con 'echo $valor'. El script te devuelve un espacio en blanco en lugar de '100'. ¿Por qué?", opts: ["Porque el script está dañado.", "Porque 100 no es un texto.", "Porque los scripts se ejecutan en un Sub-Shell secundario que es ciego a las variables locales de tu terminal principal.", "Porque falta reiniciar."], ans: 2, exp: "Esta es la regla de 'Scope' (Alcance). Lo que pasa en la terminal padre no afecta a los hijos, a menos que se use un puente especial." },
+            { q: "5. Para solucionar el problema de la pregunta anterior y permitir que tu script (el hijo) pueda leer la variable 'valor' (del padre), ¿qué comando especial debes utilizar al declararla?", opts: ["global valor=100", "send valor=100", "public valor=100", "export valor=100"], ans: 3, exp: "El comando 'export' toma una variable local y la eleva a variable de entorno global, haciéndola heredable para cualquier script ejecutado." },
+            { q: "6. Declaras 'a=5' y 'b=2'. Luego escribes el comando simple 'echo $a + $b'. ¿Cuál será el resultado exacto impreso en la pantalla de Bash?", opts: ["7", "5 + 2", "0", "Syntax Error"], ans: 1, exp: "El comando 'echo' es ciego a las matemáticas. Su única función es imprimir texto en pantalla tal cual lo recibe." },
+            { q: "7. ¿Por qué ocurre el comportamiento de la pregunta anterior?", opts: ["Porque olvidaste la exportación.", "Porque en Bash, todas las variables son tratadas estúpidamente como Cadenas de Texto (Strings) por defecto, no como valores matemáticos, a menos que invoques a una calculadora interna.", "Porque a y b son letras reservadas.", "Porque la sintaxis de Bash es obsoleta."], ans: 1, exp: "A diferencia de Python o JavaScript, donde x=5 es un Integer entero, en Bash x=5 es un carácter de texto que resulta parecer un número." },
+            { q: "8. Decides utilizar la solución clásica y antigua para forzar una suma usando el comando 'expr'. ¿Cuál es un error fatal de sintaxis muy común que hará que 'expr' falle?", opts: ["Olvidar los espacios. 'expr 5+2' fallará y arrojará '5+2'. Debe existir estrictamente un espacio antes y después del operador matemático: 'expr 5 + 2'.", "Poner espacios en blanco.", "Escribir expr en minúscula.", "Sumar números negativos."], ans: 0, exp: "Las herramientas viejas de Unix eran muy estrictas con los espacios (delimitadores de tokens)." },
+            { q: "9. ¿Cuál es el método moderno, oficial (POSIX) y más recomendado en la actualidad para procesar operaciones aritméticas y resolver cálculos dentro del código en un Shell Script?", opts: ["Usando la calculadora bc.", "Usando el comando math.", "Encerrando la operación aritmética dentro del bloque de doble paréntesis: $(( ... ))", "Descargando Python."], ans: 2, exp: "La notación $(( $v1 * $v2 )) es nativa, no sufre por problemas de espacios y es el estándar de oro en Bash." },
+            { q: "10. Existe una alternativa más en Bash para hacer una operación matemática y asignarle el resultado directamente a una variable en un solo paso limpio, sin usar paréntesis. ¿Qué comando es?", opts: ["math", "let (ej. let total=10*5)", "set", "calc"], ans: 1, exp: "El comando 'let' obliga a la shell a evaluar la expresión como un número y permite la asignación rápida de variables enteras." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

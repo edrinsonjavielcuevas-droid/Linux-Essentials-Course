@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux LII - Shell Scripting (Ciclos FOR y WHILE)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; line-height: 1.8;}
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+        .highlight-box.info { border-left-color: var(--primary); background-color: rgba(88, 166, 255, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-action { color: var(--secondary); border-color: var(--secondary); }
+        .btn-term.btn-action:hover { background-color: var(--secondary); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#bucle-for">1. El Bucle FOR (Listas y Rangos)</a></li>
+                <li><a href="#for-comandos">2. FOR con Comandos del Sistema</a></li>
+                <li><a href="#bucle-while">3. El Bucle WHILE (Condicional)</a></li>
+                <li><a href="#while-proyecto">4. Evitando el Bucle Infinito</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos LII: <span>Shell Scripting (Ciclos FOR y WHILE)</span></h1>
+            <p>Descubre el secreto de la automatización masiva. Aprende a construir bucles (loops) para que Linux repita tareas cientos de veces en una fracción de segundo, recorriendo listas de usuarios, archivos o rangos matemáticos.</p>
+        </section>
+
+        <!-- SECCIÓN 1: FOR -->
+        <section class="card animate-on-scroll" id="bucle-for">
+            <h2>01. El Bucle `for`: Iteración por Listas y Rangos</h2>
+            <p>El bucle <strong><code>for</code></strong> está diseñado para tomar una lista de elementos (nombres, números o archivos) y repetir un bloque de código exactamente una vez por cada elemento de esa lista.</p>
+
+            <h3>Sintaxis Básica</h3>
+            <div class="code-block">
+                <code><span style="color:var(--accent)">for</span> variable <span style="color:var(--accent)">in</span> a b c; <span style="color:var(--accent)">do</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "La letra es: $variable"<br>
+<span style="color:var(--accent)">done</span></code>
+            </div>
+            <p>Este código dará 3 vueltas. En la primera, la variable valdrá "a", luego "b", y finalmente "c". Todo bucle comienza con <strong><code>do</code></strong> (hacer) y se cierra con <strong><code>done</code></strong> (hecho).</p>
+
+            <h3>Generación Rápida de Rangos (Llaves)</h3>
+            <p>Si necesitas que el bucle dé 100 vueltas, no vas a escribir los números del 1 al 100 manualmente. Bash nos permite usar la <strong>Expansión de Llaves <code>{ }</code></strong> separando el inicio y el final con dos puntos seguidos (<code>..</code>).</p>
+            <div class="code-block">
+                <span class="code-comment"># Esto generará un bucle de 10 vueltas instantáneo.</span><br>
+                <code><span style="color:var(--accent)">for</span> num <span style="color:var(--accent)">in</span> {1..10}; <span style="color:var(--accent)">do</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "Contando: $num"<br>
+<span style="color:var(--accent)">done</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: FOR CON COMANDOS -->
+        <section class="card animate-on-scroll" id="for-comandos">
+            <h2>02. FOR combinado con Comandos (Proyecto `usuarios.sh`)</h2>
+            <p>La verdadera potencia del <code>for</code> en la administración de servidores es combinarlo con los comandos y comodines de Linux.</p>
+
+            <div class="highlight-box info">
+                <strong>Iterar sobre Archivos:</strong> Si escribes <code>for f in *</code>, el bucle atrapará dinámicamente TODOS los archivos del directorio actual, uno por uno. Si pones <code>for f in c*</code>, atrapará solo los que empiecen con "c".
+            </div>
+
+            <p>Podemos hacer que el <code>for</code> recorra el resultado de un comando utilizando la sustitución <code>$()</code> que vimos en capítulos anteriores. Aquí un ejemplo real para listar solo los nombres de usuario del sistema:</p>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">#!/bin/bash</span><br>
+<span class="code-comment"># Cortamos el archivo passwd para obtener solo la columna 1 (los nombres)</span><br><br>
+<span style="color:var(--accent)">for</span> nombre <span style="color:var(--accent)">in</span> <span style="color:var(--secondary)">$(cat /etc/passwd | cut -d: -f1)</span>; <span style="color:var(--accent)">do</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "Nombre de usuario registrado: $nombre"<br>
+<span style="color:var(--accent)">done</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: WHILE -->
+        <section class="card animate-on-scroll" id="bucle-while">
+            <h2>03. El Bucle `while`: Ejecución Condicional</h2>
+            <p>A diferencia del <code>for</code> (que tiene un número exacto de elementos a recorrer), el bucle <strong><code>while</code></strong> (Mientras) girará eternamente siempre y cuando la condición que le diste siga siendo <strong>Verdadera</strong>.</p>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">while</span> [ condición_verdadera ]; <span style="color:var(--accent)">do</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comment"># Acciones a repetir</span><br>
+<span style="color:var(--accent)">done</span></code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: PROYECTO WHILE -->
+        <section class="card animate-on-scroll" id="while-proyecto">
+            <h2>04. Evitando el Bucle Infinito (`contador.sh`)</h2>
+            <p>El mayor peligro del <code>while</code> es olvidar actualizar la variable de control dentro del bucle. Si le dices "Mientras el número sea menor a 10" pero nunca modificas el número, el script se quedará atascado para siempre (Infinite Loop).</p>
+
+            <div class="highlight-box warning">
+                <strong>Regla Obligatoria:</strong> Todo bucle <code>while</code> necesita una variable inicializada ANTES de entrar, y una línea matemática ADENTRO que actualice ese valor (ej. sumar 1 en cada vuelta).
+            </div>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">#!/bin/bash</span><br><br>
+contador=1  <span class="code-comment"># Variable de control inicial</span><br><br>
+<span class="code-comment"># (-le significa Less or Equal / Menor o Igual)</span><br>
+<span style="color:var(--accent)">while</span> [ $contador <span style="color:var(--secondary)">-le</span> 5 ]; <span style="color:var(--accent)">do</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-cmd">echo</span> "El valor actual es: $contador"<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="code-comment"># ACTUALIZACIÓN VITAL: Sumamos 1 a la variable</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;contador=<span style="color:var(--secondary)">$(( $contador + 1 ))</span><br>
+<span style="color:var(--accent)">done</span></code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Prueba ejecutar comandos <code>for</code> directos en la consola utilizando la expansión de llaves, y luego ejecuta el script <code>contador.sh</code> para ver la velocidad de Bash procesando el bucle <code>while</code>.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Laboratorio de Ciclos Iniciado.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term btn-action" onclick="runSimCommand('for_letras')">for x in a b c; do echo $x; done</button>
+                    <button class="btn-term" onclick="runSimCommand('for_rango')">for i in {1..5}; do echo "Num: $i"; done</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('for_files')">for f in s*; do echo $f; done</button>
+                    <button class="btn-term" onclick="runSimCommand('while_script')">./contador.sh</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Resetear</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR BASH ---
+        const termBody = document.getElementById('term-body');
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~/scripts</span>$ `;
+        }
+
+        function appendTerm(command, outputLines) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+
+            let delay = 0;
+            // Simulate fast line-by-line output
+            outputLines.forEach((lineText) => {
+                setTimeout(() => {
+                    const result = document.createElement('div');
+                    result.className = 'term-output-line';
+                    result.style.color = "var(--text-main)";
+                    result.innerHTML = lineText;
+                    termBody.appendChild(result);
+                    termBody.scrollTop = termBody.scrollHeight;
+                }, delay);
+                delay += 100; // 100ms per loop iteration
+            });
+        }
+
+        function resetSim() {
+            termBody.innerHTML = '';
+            let initHtml = `<div class="term-output-line">Laboratorio de Ciclos Iniciado.</div><br>`;
+            termBody.innerHTML = initHtml;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'for_letras':
+                    appendTerm("for x in a b c; do echo $x; done", ["a", "b", "c"]);
+                    break;
+                case 'for_rango':
+                    appendTerm('for i in {1..5}; do echo "Num: $i"; done', ["Num: 1", "Num: 2", "Num: 3", "Num: 4", "Num: 5"]);
+                    break;
+                case 'for_files':
+                    appendTerm("for f in s*; do echo $f; done", ["s1.sh", "scripts_backup.tar.gz"]);
+                    break;
+                case 'while_script':
+                    appendTerm("./contador.sh", [
+                        "El valor es: 1",
+                        "El valor es: 2",
+                        "El valor es: 3",
+                        "El valor es: 4",
+                        "El valor es: 5",
+                        "<span style='color:var(--text-muted)'>[Programa finalizado]</span>"
+                    ]);
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Cuál es el comportamiento fundamental de un bucle 'for' en Shell Scripting?", opts: ["Se ejecuta infinitamente hasta presionar Ctrl+C.", "Toma una lista predefinida de elementos (como nombres, archivos o números) y repite las instrucciones de su interior exactamente una vez por cada elemento de esa lista.", "Solo funciona con números.", "Evalúa si una condición es falsa."], ans: 1, exp: "El bucle 'for' es de naturaleza determinista: sabe exactamente cuántas vueltas va a dar basándose en el tamaño de la lista que le entregas." },
+            { q: "2. Todo bloque de un bucle (sea for o while) en Bash debe envolver sus comandos internos usando dos palabras reservadas clave para indicar el INICIO de las acciones y el FINAL del bloque. ¿Cuáles son?", opts: ["start / end", "begin / finish", "do / done", "open / close"], ans: 2, exp: "La estructura exige la palabra 'do' (hacer) justo después de la definición de la lista o condición, y 'done' (hecho) para cerrar el ciclo." },
+            { q: "3. Tienes que procesar los números del 1 al 100. Escribirlos a mano en la lista del 'for' es ineficiente. ¿Cuál es la sintaxis de 'Expansión de Llaves' de Bash que generará esa lista automáticamente?", opts: ["(1..100)", "[1-100]", "{1,100}", "{1..100}"], ans: 3, exp: "Las llaves y los dos puntos sucesivos {inicio..fin} son una herramienta veloz de Bash para generar listas aritméticas y alfabéticas al vuelo." },
+            { q: "4. Escribes 'for f in *; do echo $f; done' estando ubicado en tu carpeta de Descargas. ¿Qué imprimirá el script por pantalla?", opts: ["Imprimirá literalmente el símbolo del asterisco.", "Imprimirá un listado de todos y cada uno de los archivos y carpetas que existen dentro de Descargas.", "Dará error de sintaxis.", "Imprimirá una estrella."], ans: 1, exp: "El bucle 'for' es capaz de absorber y expandir comodines (wildcards). El asterisco significa 'todos los elementos del directorio actual'." },
+            { q: "5. Analizando el proyecto 'usuarios.sh': Se usó la línea 'for nombre in $(cat /etc/passwd | cut -d: -f1)'. ¿Cuál es el propósito de haber metido ese comando largo dentro de los signos de dólar y paréntesis $()?", opts: ["Para encriptar los nombres de usuario.", "Es una Sustitución de Comandos. Obliga a Bash a ejecutar ese código primero, capturar todos los nombres de usuario que arroja, y pasárselos al bucle 'for' como la lista de elementos sobre la que debe iterar.", "Para que el programa no imprima nada en pantalla.", "Es opcional y estético."], ans: 1, exp: "Combinar la sustitución de comandos $() con un bucle for te permite procesar masivamente los resultados de las herramientas de administración del sistema." },
+            { q: "6. A diferencia del bucle 'for', ¿cómo determina el bucle 'while' (Mientras) cuándo debe detenerse o seguir dando vueltas?", opts: ["Cuenta hasta 10 y se detiene.", "Solo funciona con archivos.", "Gira de forma indefinida mientras la condición evaluada entre los corchetes [ ] siga resultando ser VERDADERA. En el momento en que la condición sea falsa, el bucle se rompe y termina.", "Pide permiso al usuario en cada vuelta."], ans: 2, exp: "El 'while' se utiliza cuando no sabes cuántas vueltas tomará un proceso, pero sabes bajo qué regla lógica debe detenerse." },
+            { q: "7. En la condición 'while [ $contador -le 10 ]', ¿qué evaluación matemática está realizando exactamente el operador '-le'?", opts: ["Mayor o Igual (Larger Equal)", "Menor o Igual (Less or Equal). Verifica que la variable contador sea menor que 10, o exactamente 10.", "Distinto de (Less Else)", "Límite Exacto."], ans: 1, exp: "Es el operador clásico de Bash para poner topes máximos inclusivos en los ciclos." },
+            { q: "8. Estás programando un bucle 'while' y olvidaste incluir la línea matemática 'contador=$(( $contador + 1 ))' dentro de las instrucciones del 'do'. ¿Qué grave problema causarás al ejecutar el script?", opts: ["El script simplemente no correrá.", "Causarás un 'Bucle Infinito' (Infinite Loop). Como el contador jamás cambia de valor, la condición siempre será verdadera y el script se atascará saturando el procesador para siempre (o hasta que presiones Ctrl+C).", "El contador saltará de 2 en 2.", "El archivo se borrará."], ans: 1, exp: "La regla cardinal del bucle while es que la variable de control siempre debe mutar hacia su propia destrucción lógica." },
+            { q: "9. Escribes 'for x in a b c; do echo $x; done'. ¿Cuántas vueltas exactas dará este bucle y cuántas veces imprimirá en pantalla?", opts: ["1 vuelta.", "Infinidad de veces.", "Exactamente 3 vueltas, una por cada letra (espacio) proporcionada en la lista.", "Dará error."], ans: 2, exp: "Bash separa las listas por los espacios en blanco. Cada bloque de texto separado por espacio cuenta como una 'vuelta' en la lista del for." },
+            { q: "10. ¿Por qué se dice que el bucle 'for' en Shell Scripting es ideal para trabajar con múltiples servidores a la vez?", opts: ["Porque no consume RAM.", "Porque puedes crear una lista con 50 IPs distintas, hacer que la variable adquiera cada IP y utilizarla dentro del 'do' para enviar un mismo archivo a todos los servidores sin escribir el comando 50 veces.", "Porque es el único comando con soporte de red.", "Porque encripta las contraseñas."], ans: 1, exp: "La iteración permite que con 3 líneas de código logres el trabajo manual de 3 horas." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

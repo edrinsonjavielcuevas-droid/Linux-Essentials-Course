@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLV - Introducción al Shell Scripting</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; line-height: 1.8;}
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+        .highlight-box.info { border-left-color: var(--primary); background-color: rgba(88, 166, 255, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-action { color: var(--secondary); border-color: var(--secondary); }
+        .btn-term.btn-action:hover { background-color: var(--secondary); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#conceptos">1. ¿Qué es un Script?</a></li>
+                <li><a href="#shebang">2. Anatomía y El Shebang</a></li>
+                <li><a href="#permisos">3. Permisos de Ejecución</a></li>
+                <li><a href="#path">4. El Sistema $PATH</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLV: <span>Introducción al Shell Scripting</span></h1>
+            <p>Adéntrate en el verdadero poder de la automatización en Linux. En este capítulo a fondo, descubriremos cómo agrupar decenas de comandos en un solo archivo ejecutable, transformando tareas repetitivas en programas independientes.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTOS -->
+        <section class="card animate-on-scroll" id="conceptos">
+            <h2>01. ¿Qué es exactamente el Shell Scripting?</h2>
+            <p>Hasta ahora, hemos ejecutado comandos uno por uno en la terminal: crear un directorio (<code>mkdir</code>), listar sus archivos (<code>ls</code>), y ver la fecha (<code>date</code>). El <strong>Shell Scripting</strong> es el arte de escribir todos esos comandos en un simple archivo de texto para que el sistema operativo los ejecute en secuencia y de manera automatizada.</p>
+
+            <div class="highlight-box info">
+                <strong>Más que simples listas:</strong> Aunque al principio un script parece solo una lista de comandos apilados, lenguajes como <em>Bash</em> permiten la programación real. En futuros módulos verás que puedes agregar lógica avanzada: <strong>Variables, Bucles (FOR/WHILE) y Condiciones (IF/THEN)</strong>, dándole inteligencia a tus tareas administrativas.
+            </div>
+            
+            <h3>El Mito de la Extensión `.sh`</h3>
+            <p>En el ecosistema Windows, un archivo <em>sabe</em> que es un ejecutable porque su nombre termina en <code>.exe</code> o <code>.bat</code>. <strong>En Linux, las extensiones no importan para el Kernel.</strong></p>
+            <p>Un script funcionará perfectamente si lo nombras <code>miprograma.txt</code> o simplemente <code>miprograma</code>. Sin embargo, es una <strong>práctica universal estricta</strong> entre los administradores nombrar a estos archivos con la extensión <strong><code>.sh</code></strong> (Ej. <code>backup.sh</code>). Esto sirve para dos cosas:</p>
+            <ol>
+                <li>Permite a los humanos identificar inmediatamente qué hace el archivo.</li>
+                <li>Activa el coloreado de sintaxis automático en editores como <code>vi</code> o <code>nano</code>.</li>
+            </ol>
+        </section>
+
+        <!-- SECCIÓN 2: SHEBANG -->
+        <section class="card animate-on-scroll" id="shebang">
+            <h2>02. La Anatomía de un Script y "El Shebang"</h2>
+            <p>Para construir tu primer programa, debes abrir un editor de texto (como <code>vi</code> o <code>nano</code>) y crear la estructura base. Todo script profesional en Linux comienza con una primera línea mística llamada <strong>Shebang</strong>.</p>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">#!/bin/bash</span><br>
+<span class="code-comment"># Este es un comentario: Programa de saludo inicial</span><br><br>
+<span class="code-cmd">echo</span> "Iniciando sistema..."<br>
+<span class="code-cmd">date</span><br>
+<span class="code-cmd">echo</span> "Fin del programa."</code>
+            </div>
+
+            <div class="highlight-box">
+                <strong>¿Qué significa <code>#!/bin/bash</code>?</strong><br>
+                El símbolo <code>#</code> normalmente significa "comentario" y es ignorado por el sistema. PERO, si los dos primeros caracteres del archivo son exactamente <code>#!</code> (Hash-Bang o Shebang), Linux hace una excepción. <br><br>
+                El Shebang le grita al sistema operativo: <em>"¡No intentes adivinar cómo leer este código! Utiliza estrictamente el intérprete de comandos que se encuentra en la ruta <code>/bin/bash</code> para ejecutar las siguientes líneas."</em> <br><br>
+                Si estuvieras escribiendo un script en Python, tu Shebang sería <code>#!/usr/bin/python3</code>.
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: PERMISOS -->
+        <section class="card animate-on-scroll" id="permisos">
+            <h2>03. El Ciclo de Vida: Permisos de Ejecución</h2>
+            <p>Has escrito tu código y lo has guardado como <code>script.sh</code>. Sin embargo, si intentas ejecutarlo, Linux se negará rotundamente.</p>
+            <p>Cuando creas un archivo de texto en Linux, el sistema le otorga permisos de Lectura (Read - <code>r</code>) y Escritura (Write - <code>w</code>) por seguridad, <strong>pero jamás le otorga permisos de Ejecución (eXecute - <code>x</code>) por defecto</strong>. Un archivo sin la "x" es solo un papel inerte.</p>
+
+            <div class="code-block">
+                <span class="code-comment"># 1. Verificamos los permisos (Verás algo como -rw-r--r--)</span><br>
+                <code><span class="code-cmd">ls</span> -l script.sh</code><br><br>
+                <span class="code-comment"># 2. Inyectamos el permiso de ejecución (+x) al archivo</span><br>
+                <code><span class="code-cmd">chmod</span> +x script.sh</code><br><br>
+                <span class="code-comment"># 3. Verificamos de nuevo (El archivo ahora se mostrará en color verde o con -rwxr-xr-x)</span><br>
+                <code><span class="code-cmd">ls</span> -l script.sh</code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: PATH -->
+        <section class="card animate-on-scroll" id="path">
+            <h2>04. El Problema de la Ubicación y el Sistema `$PATH`</h2>
+            <p>Tu script ya tiene permisos. Estás parado en la misma carpeta donde lo guardaste. Escribes <code>script.sh</code>, presionas Enter... y recibes el error: <strong style="color:var(--accent)">"Comando no encontrado"</strong>. ¿Por qué?</p>
+
+            <div class="highlight-box warning">
+                <strong>La Diferencia de Seguridad con Windows:</strong> En Windows, si estás en una carpeta y escribes el nombre de un archivo que está ahí mismo, se ejecuta. <strong>Linux bloquea esto por seguridad.</strong> Imagina que alguien te envía un archivo malicioso llamado <code>ls</code>. Si Linux ejecutara primero lo que hay en tu carpeta local, infectarías tu sistema intentando simplemente listar tus archivos.<br><br>
+                Por lo tanto, Linux <strong>IGNORA</strong> tu carpeta actual al buscar programas ejecutables. Solo busca en los directorios seguros y oficiales listados dentro de la variable global de entorno llamada <code>$PATH</code>.
+            </div>
+
+            <h3>Método 1: Ejecución Directa (Rutas Locales)</h3>
+            <p>Para obligar a Linux a ejecutar el archivo que tienes justo enfrente, debes darle la ruta explícita diciéndole "Ejecuta esto que está <em>aquí mismo</em>". Para eso usamos el <strong>punto y barra (<code>./</code>)</strong>.</p>
+            <div class="code-block">
+                <code><span class="code-cmd">./script.sh</span></code>
+            </div>
+
+            <h3>Método 2: Integración Global (Modificar el `$PATH`)</h3>
+            <p>Si quieres que tu script actúe como un comando oficial del sistema (es decir, que puedas teclear <code>script.sh</code> desde cualquier carpeta y funcione sin el <code>./</code>), debes añadir la carpeta donde guardas tus scripts a la variable <code>$PATH</code>.</p>
+            
+            <div class="code-block">
+                <span class="code-comment"># 1. Vemos qué carpetas oficiales existen actualmente en el PATH</span><br>
+                <code><span class="code-cmd">echo</span> $PATH</code><br>
+                <span class="code-comment">> /usr/local/bin:/usr/bin:/bin</span><br><br>
+                
+                <span class="code-comment"># 2. Redefinimos la variable: Le decimos que sea igual a lo que YA tenía ($PATH), seguido de dos puntos (:) como separador, y le pegamos nuestra propia carpeta al final.</span><br>
+                <code><span class="code-cmd">PATH</span>=$PATH:/home/usuario/mis_scripts</code><br><br>
+                
+                <span class="code-comment"># 3. ¡Listo! Ahora cualquier archivo ejecutable dentro de /mis_scripts funcionará como un comando nativo en cualquier rincón del servidor.</span>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Sigue el flujo de trabajo del Sysadmin: Crea el archivo, intenta ejecutarlo (fallará), dale permisos de ejecución, usa la ruta local, y finalmente expórtalo al <code>$PATH</code> global.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Laboratorio de Scripting Iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Se ha creado el archivo 's1.sh' en el directorio ~/scripts</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term" onclick="runSimCommand('check_perms')">ls -l s1.sh</button>
+                    <button class="btn-term" onclick="runSimCommand('run_direct_fail')">s1.sh</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('chmod_add')">chmod +x s1.sh</button>
+                    <button class="btn-term" onclick="runSimCommand('run_dot_slash')">./s1.sh</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('path_export')">PATH=$PATH:~/scripts</button>
+                    <button class="btn-term" onclick="runSimCommand('run_direct_ok')">s1.sh</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR BASH ---
+        const termBody = document.getElementById('term-body');
+        let hasExecPerms = false;
+        let pathUpdated = false;
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">~/scripts</span>$ `;
+        }
+
+        function appendTerm(command, output, isError=false, isSuccessColor=false) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                if(isSuccessColor) result.style.color = "var(--secondary)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function resetSim() {
+            termBody.innerHTML = '';
+            hasExecPerms = false;
+            pathUpdated = false;
+            let initHtml = `<div class="term-output-line">Laboratorio de Scripting Iniciado.</div>
+                            <div class="term-output-line" style="color:var(--text-muted)">Se ha creado el archivo 's1.sh' en el directorio ~/scripts</div><br>`;
+            termBody.innerHTML = initHtml;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'check_perms':
+                    if (hasExecPerms) {
+                        appendTerm("ls -l s1.sh", "-rwxr-xr-x 1 usuario usuario 75 Aug  6 11:46 <span style='color:var(--secondary); font-weight:bold'>s1.sh</span>");
+                    } else {
+                        appendTerm("ls -l s1.sh", "-rw-r--r-- 1 usuario usuario 75 Aug  6 11:46 s1.sh");
+                    }
+                    break;
+                case 'run_direct_fail':
+                    if (pathUpdated) {
+                        if (hasExecPerms) {
+                            appendTerm("s1.sh", "Este es mi primer script de Linux!\nThu Aug  6 11:47:00 AST 2026", false, true);
+                        } else {
+                            appendTerm("s1.sh", "bash: /home/usuario/scripts/s1.sh: Permission denied", true);
+                        }
+                    } else {
+                        appendTerm("s1.sh", "bash: s1.sh: command not found", true);
+                    }
+                    break;
+                case 'chmod_add':
+                    hasExecPerms = true;
+                    appendTerm("chmod +x s1.sh", "");
+                    break;
+                case 'run_dot_slash':
+                    if (hasExecPerms) {
+                        appendTerm("./s1.sh", "Este es mi primer script de Linux!\nThu Aug  6 11:47:05 AST 2026", false, true);
+                    } else {
+                        appendTerm("./s1.sh", "bash: ./s1.sh: Permission denied", true);
+                    }
+                    break;
+                case 'path_export':
+                    pathUpdated = true;
+                    appendTerm("PATH=$PATH:~/scripts", "");
+                    break;
+                case 'run_direct_ok':
+                    if (pathUpdated && hasExecPerms) {
+                        appendTerm("s1.sh", "Este es mi primer script de Linux!\nThu Aug  6 11:47:12 AST 2026", false, true);
+                    } else if (!pathUpdated) {
+                        appendTerm("s1.sh", "bash: s1.sh: command not found", true);
+                    } else if (!hasExecPerms) {
+                        appendTerm("s1.sh", "bash: /home/usuario/scripts/s1.sh: Permission denied", true);
+                    }
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. ¿Qué es fundamentalmente un archivo 'Shell Script' en el entorno Linux?", opts: ["Un binario compilado en lenguaje C.", "Un archivo de texto plano que contiene una secuencia lógica de comandos de consola, diseñado para ser leído y ejecutado automáticamente por el intérprete (como Bash).", "Un archivo de configuración del Kernel.", "Un controlador de hardware."], ans: 1, exp: "El script te permite automatizar procesos repetitivos, tomando los mismos comandos que usarías a mano y empaquetándolos en un solo archivo ejecutable." },
+            { q: "2. ¿Es tecnológicamente OBLIGATORIO que tu programa de texto termine en la extensión '.sh' (ejemplo: script.sh) para que Linux pueda ejecutarlo?", opts: ["Sí, sin el .sh el sistema operativo no lo reconocerá.", "No, Linux no depende de las extensiones de nombre para saber qué es un archivo. Sin embargo, colocar el '.sh' es una excelente práctica corporativa para que los humanos identifiquen su propósito de un vistazo.", "Solo es obligatorio en la terminal como usuario Root.", "Sí, de lo contrario explotará la consola."], ans: 1, exp: "En Windows un .exe dicta su comportamiento. En Linux, los Permisos internos y el contenido del archivo dictan qué es." },
+            { q: "3. Abres un archivo y la primera línea que lees es '#!/bin/bash'. ¿Qué función vital cumple esta línea, conocida como el 'Shebang'?", opts: ["Es simplemente un comentario para los humanos.", "Cifra el documento por seguridad.", "Le indica tajantemente al núcleo del Sistema Operativo cuál es el intérprete exacto (en este caso, la Bash Shell ubicada en /bin) que debe utilizar para decodificar y ejecutar el resto del archivo.", "Oculta el código de otros usuarios."], ans: 2, exp: "Sin el Shebang, el sistema podría intentar leer código Bash usando otro intérprete antiguo, lo que causaría errores de sintaxis." },
+            { q: "4. Has escrito tu programa impecablemente, lo has guardado, pero cuando intentas correrlo Linux te responde 'Permiso Denegado'. ¿Por qué ocurre esto siempre con archivos nuevos?", opts: ["Porque la sintaxis tiene errores.", "Porque cuando se crea cualquier archivo nuevo en Linux, por medidas de máxima seguridad, se le otorgan permisos de Lectura y Escritura, pero JAMÁS se le otorga automáticamente el permiso de 'Ejecución' (x).", "Porque no eres el usuario Root.", "Porque olvidaste guardarlo."], ans: 1, exp: "Un archivo de texto no puede 'cobrar vida' y correr comandos hasta que un humano asuma la responsabilidad y active su interruptor de ejecución." },
+            { q: "5. ¿Qué comando exacto debes teclear en tu terminal para inyectarle el poder de ejecución a tu nuevo archivo llamado 'app.sh'?", opts: ["run app.sh", "exec app.sh", "chmod +x app.sh", "chown app.sh"], ans: 2, exp: "El comando 'Change Mode' (chmod) sumando el permiso de eXecute (+x) convierte tu documento de texto estático en un programa activo." },
+            { q: "6. Tu archivo ya es ejecutable y estás parado en la misma carpeta donde lo creaste. Escribes simplemente 'app.sh' y das Enter. El sistema arroja el error 'Command not found' (Comando no encontrado). ¿Por qué Linux no puede ver el archivo que tienes literalmente frente a ti?", opts: ["Porque debes apagar el firewall.", "Porque, por diseño de seguridad contra malware local, Linux NUNCA busca archivos ejecutables dentro del directorio actual en el que te encuentras parado, a menos que se lo indiques explícitamente.", "Porque el archivo está dañado.", "Porque te falta instalar paquetes."], ans: 1, exp: "Si alguien te deja un archivo troyano llamado 'ls' en tu carpeta de descargas, Linux evitará ejecutarlo, prefiriendo siempre el comando real de sistema." },
+            { q: "7. Entendiendo la seguridad explicada en la pregunta anterior, ¿cuál es el operador o prefijo correcto que debes escribir para forzar a Linux a que ejecute el archivo 'app.sh' que se encuentra en tu directorio actual?", opts: [">app.sh", "sudo app.sh", "./app.sh", "sh:app.sh"], ans: 2, exp: "El punto (.) simboliza 'Directorio Actual' y la barra (/) es el separador. Estás diciendo 'Ejecuta lo que está AQUÍ adentro'." },
+            { q: "8. ¿Qué es exactamente la variable global del sistema denominada '$PATH'?", opts: ["Una carpeta donde se guardan los virus.", "Una lista de directorios oficiales y de confianza. Cuando tú escribes un comando (como 'ls' o 'cat'), Linux recorre rápidamente a ciegas todas las rutas guardadas en esta variable '$PATH' buscando si el programa existe allí para ejecutarlo.", "Un usuario oculto de la red.", "El historial de comandos."], ans: 1, exp: "El $PATH es el mapa de carreteras oficial de tu consola. Si un programa no vive en las carpetas de este mapa, la consola dice 'Comando no encontrado'." },
+            { q: "9. Eres un administrador y has guardado varios de tus scripts diarios en la carpeta '/home/usuario/herramientas/'. Ya te cansaste de escribir la ruta completa cada vez. ¿Cuál es el comando correcto para agregar permanentemente tu carpeta personal a la lista de búsqueda oficial del sistema?", opts: ["PATH=$PATH:/home/usuario/herramientas", "add /home/usuario/herramientas to PATH", "PATH=/home/usuario/herramientas", "export PATH"], ans: 0, exp: "La sintaxis toma lo que el $PATH ya tenía guardado previamente, le concatena el separador de dos puntos (:), y añade tu nueva carpeta al final de la cola de búsqueda." },
+            { q: "10. ¿Qué terrible catástrofe ocurriría en tu consola si, al intentar hacer la acción de la pregunta anterior, tecleas por error 'PATH=/home/usuario/herramientas' (olvidando colocar el $PATH original a la derecha del igual)?", opts: ["El servidor se reinicia de emergencia.", "Sobreescribes y destruyes la variable entera. El sistema olvidará instantáneamente dónde están las carpetas oficiales (/bin, /usr/bin) y ya ni siquiera podrás ejecutar comandos básicos como 'ls', 'cat' o 'clear' porque la consola estará ciega.", "Se formatea la carpeta de herramientas.", "No pasa nada."], ans: 1, exp: "Al no concatenar el contenido viejo usando '$PATH:', borraste el mapa de sistema operativo entero de la memoria de tu terminal actual." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>

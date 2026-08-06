@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandos Linux XLVII - Shell Scripting (Variables con Comandos)</title>
+    <style>
+        /* Diseño Minimalista con Toques de Color (Estilo GitHub Dark) */
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --bg-code: #010409;
+            --primary: #58a6ff;
+            --secondary: #3fb950;
+            --accent: #f78166;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --border-color: #30363d;
+            --sidebar-width: 270px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        html { scroll-behavior: smooth; }
+        body { background-color: var(--bg-main); color: var(--text-main); line-height: 1.7; font-size: 16px; overflow-x: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        #progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; z-index: 1000; transition: width 0.1s ease-out; }
+
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar Minimalista */
+        .sidebar { width: var(--sidebar-width); background-color: var(--bg-card); border-right: 1px solid var(--border-color); position: fixed; height: 100vh; overflow-y: auto; padding: 3rem 2rem; transition: transform 0.3s ease; z-index: 50; }
+        .sidebar h2 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; }
+        .sidebar ul { list-style: none; }
+        .sidebar li a { display: flex; align-items: center; padding: 0.6rem 1rem; color: var(--text-main); text-decoration: none; transition: all 0.2s ease; margin-bottom: 0.3rem; font-size: 0.95rem; border-radius: 6px; border-left: 3px solid transparent; }
+        .sidebar li a:hover, .sidebar li a.active { background-color: rgba(88, 166, 255, 0.1); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        /* Contenido Principal */
+        .main-content { margin-left: var(--sidebar-width); padding: 5rem 6rem; width: calc(100% - var(--sidebar-width)); max-width: 1100px; }
+
+        .hero { padding-bottom: 3rem; animation: fadeIn 1s ease; border-bottom: 1px solid var(--border-color); margin-bottom: 4rem; }
+        .hero h1 { font-size: 2.8rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; color: var(--text-main); }
+        .hero h1 span { color: var(--primary); }
+        .hero p { font-size: 1.15rem; color: var(--text-muted); max-width: 700px; font-weight: 400; }
+
+        /* Tarjetas (Cards) */
+        .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 3.5rem; margin-bottom: 3rem; opacity: 0; transform: translateY(15px); transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card.visible { opacity: 1; transform: translateY(0); }
+        .card h2 { font-size: 1.6rem; color: var(--primary); margin-bottom: 1.5rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; }
+        .card h3 { font-size: 1.15rem; color: var(--text-main); margin: 2rem 0 1rem 0; font-weight: 600; }
+        .card p { margin-bottom: 1.2rem; }
+        .card ul { margin-left: 1.5rem; margin-bottom: 1.5rem; color: var(--text-muted); }
+        .card ul li { margin-bottom: 0.5rem; }
+        .card ul li strong { color: var(--text-main); }
+
+        /* Bloques de Código */
+        .code-block { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; font-family: "SFMono-Regular", Consolas, monospace; overflow-x: auto; font-size: 0.9rem; }
+        .code-block code { color: var(--text-main); }
+        .code-comment { color: var(--text-muted); font-style: italic; }
+        .code-cmd { color: var(--primary); font-weight: bold; }
+        
+        .highlight-box { border-left: 3px solid var(--secondary); padding: 1.5rem; background-color: rgba(63, 185, 80, 0.05); margin: 1.5rem 0; color: var(--text-main); font-size: 0.95rem; border-radius: 0 6px 6px 0; line-height: 1.8;}
+        .highlight-box.warning { border-left-color: var(--accent); background-color: rgba(247, 129, 102, 0.05); }
+        .highlight-box.info { border-left-color: var(--primary); background-color: rgba(88, 166, 255, 0.05); }
+
+        /* Tabla Comparativa */
+        .table-responsive { overflow-x: auto; margin: 2rem 0; }
+        table { width: 100%; border-collapse: collapse; background-color: var(--bg-card); border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: var(--bg-code); color: var(--text-main); font-weight: 600; border-bottom: 2px solid var(--border-color); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: rgba(255,255,255,0.02); }
+
+        /* Terminal Simulada */
+        .terminal-container { background-color: var(--bg-code); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 2rem 0; font-family: "SFMono-Regular", Consolas, monospace; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+        .terminal-header { background-color: var(--bg-card); padding: 0.75rem 1rem; display: flex; align-items: center; border-bottom: 1px solid var(--border-color); justify-content: space-between;}
+        .terminal-buttons { display: flex; gap: 6px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.r { background-color: #ff5f56; } .t-btn.y { background-color: #ffbd2e; } .t-btn.g { background-color: #27c93f; }
+        .terminal-body { padding: 1.5rem; height: 320px; overflow-y: auto; font-size: 0.95rem; display: flex; flex-direction: column; white-space: pre-wrap; outline: none; }
+        
+        .term-output-line { color: var(--text-main); margin-bottom: 0.3rem; }
+        .term-prompt { color: var(--secondary); font-weight: bold; }
+        .term-dir { color: var(--primary); font-weight: bold; }
+        
+        .terminal-controls { padding: 1rem; background-color: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .btn-term { background-color: transparent; border: 1px solid var(--border-color); color: var(--primary); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 0.85rem; transition: all 0.2s; font-weight: 500;}
+        .btn-term:hover { background-color: var(--primary); color: var(--bg-main); border-color: var(--primary); }
+        .btn-term.btn-action { color: var(--secondary); border-color: var(--secondary); }
+        .btn-term.btn-action:hover { background-color: var(--secondary); color: var(--bg-main); }
+
+        /* Quiz */
+        .quiz-container { margin: 2rem 0; }
+        .quiz-question { background-color: var(--bg-code); border: 1px solid var(--border-color); padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
+        .quiz-question h4 { margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-main); font-weight: 600; }
+        .quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+        .quiz-option { background-color: var(--bg-card); border: 1px solid var(--border-color); padding: 1rem 1.2rem; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; color: var(--text-muted); font-size: 0.95rem; }
+        .quiz-option:hover { border-color: var(--primary); color: var(--text-main); }
+        .quiz-option input { margin-right: 15px; cursor: pointer; accent-color: var(--primary); }
+        
+        .quiz-feedback { margin-top: 1.5rem; padding: 1rem; border-radius: 6px; display: none; font-weight: 500; font-size: 0.95rem; }
+        .feedback-correct { border: 1px solid var(--secondary); background-color: rgba(63, 185, 80, 0.1); color: var(--secondary); display: block; }
+        .feedback-error { border: 1px solid var(--accent); background-color: rgba(247, 129, 102, 0.1); color: var(--accent); display: block; }
+        
+        .btn-check { background-color: var(--primary); color: var(--bg-main); border: none; padding: 0.6rem 1.5rem; border-radius: 6px; cursor: pointer; margin-top: 1.5rem; font-weight: 600; transition: opacity 0.2s; }
+        .btn-check:hover { opacity: 0.9; }
+
+        /* Animaciones y Responsive */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .menu-toggle { display: none; position: fixed; top: 1.5rem; right: 1.5rem; z-index: 100; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); padding: 2rem 1.5rem; } .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 5rem 2rem; } .menu-toggle { display: block; }
+            .hero h1 { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+    <button class="menu-toggle" onclick="toggleMenu()">Menú</button>
+
+    <aside class="sidebar" id="sidebar">
+        <h2>Índice del Curso</h2>
+        <nav>
+            <ul>
+                <li><a href="#hero" class="active">Inicio</a></li>
+                <li><a href="#concepto">1. La Sustitución de Comandos</a></li>
+                <li><a href="#sintaxis">2. Backticks vs `$()`</a></li>
+                <li><a href="#script">3. Creando el Script (Paso a Paso)</a></li>
+                <li><a href="#matematica">4. La Lógica Correctora</a></li>
+                <li><a href="#terminal">5. Terminal Simulada</a></li>
+                <li><a href="#ejercicios">6. Verificación</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="hero" id="hero">
+            <h1>Comandos XLVII: <span>Variables Dinámicas con Comandos</span></h1>
+            <p>Descubre cómo capturar la salida de cualquier comando de Linux y guardarla en una variable para usarla en tus programas. Construye un script inteligente capaz de escanear y auditar el sistema por sí solo.</p>
+        </section>
+
+        <!-- SECCIÓN 1: CONCEPTOS -->
+        <section class="card animate-on-scroll" id="concepto">
+            <h2>01. La Sustitución de Comandos</h2>
+            <p>Cuando tecleas un comando como <code>pwd</code> (Print Working Directory), Linux imprime el resultado en tu pantalla y luego lo olvida. En la programación de <strong>Shell Scripting</strong>, a menudo necesitamos "atrapar" ese resultado y meterlo en una caja (variable) para usarlo más adelante en nuestro código.</p>
+
+            <div class="highlight-box warning">
+                <strong>El problema inicial:</strong> Si intentas hacer <code>mi_carpeta=pwd</code>, el sistema no ejecuta el comando. Simplemente asume que la variable guarda la palabra literal "pwd" como un simple texto. 
+            </div>
+            
+            <p>Para solucionar esto, le ordenamos a Bash que <strong>ejecute</strong> el código primero y nos devuelva el resultado usando un envoltorio especial.</p>
+        </section>
+
+        <!-- SECCIÓN 2: SINTAXIS -->
+        <section class="card animate-on-scroll" id="sintaxis">
+            <h2>02. Dos Formas de Hacerlo (Backticks vs `$()`)</h2>
+            <p>A lo largo de la historia de Unix han existido dos métodos para lograr la sustitución de comandos.</p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Método</th>
+                            <th>Sintaxis</th>
+                            <th>Explicación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>El Clásico (Acentos Graves / Backticks)</td>
+                            <td><code><span class="code-cmd">var=</span>`ls -l | wc -l`</code></td>
+                            <td>El sistema más antiguo. Encierra el comando entre <strong>acentos graves (<code>`</code>)</strong>. Es funcional pero propenso a errores porque el acento grave se confunde fácilmente con la comilla simple de texto (<code>'</code>).</td>
+                        </tr>
+                        <tr>
+                            <td>El Moderno y Recomendado</td>
+                            <td><code><span class="code-cmd">var=</span>$(ls -l | wc -l)</code></td>
+                            <td>Colocar un <strong>signo de dólar y paréntesis <code>$()</code></strong>. Es el estándar actual. Es mucho más fácil de leer y permite "anidar" comandos uno dentro del otro sin romper la sintaxis.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: EL SCRIPT -->
+        <section class="card animate-on-scroll" id="script">
+            <h2>03. Nuestro Proyecto: El Contador de Ficheros</h2>
+            <p>Vamos a construir un programa real (<code>contar_ficheros.sh</code>) que inspeccione la carpeta en la que estamos parados, cuente cuántos elementos hay dentro, y nos imprima un reporte amigable.</p>
+
+            <div class="code-block">
+                <code><span style="color:var(--accent)">#!/bin/bash</span><br>
+<span class="code-comment"># Programa que cuenta los ficheros del directorio actual</span><br><br>
+<span class="code-cmd">echo</span> "Iniciando escaneo..."<br>
+<span class="code-comment"># Atrapamos la ruta actual en una variable</span><br>
+directorio=<span style="color:var(--secondary)">$(pwd)</span><br><br>
+<span class="code-comment"># Atrapamos el número de elementos. Usamos wc -l (Word Count Lines) para contar</span><br>
+num_ficheros=<span style="color:var(--secondary)">$(ls -l | wc -l)</span><br><br>
+<span class="code-cmd">echo</span> "En el directorio $directorio existen $num_ficheros ficheros."
+                </code>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: MATEMATICA -->
+        <section class="card animate-on-scroll" id="matematica">
+            <h2>04. El Problema de `ls -l` y la Matemática Correctora</h2>
+            <p>Si ejecutas el script anterior tal cual, notarás un bug: <strong>siempre cuenta un archivo de más</strong>. Si tienes 2 archivos, el script dirá que tienes 3.</p>
+            
+            <p><strong>¿La Razón?</strong> Cuando haces un <code>ls -l</code>, Linux siempre imprime una primera línea extra de encabezado que dice algo como "<em>total 12</em>". El comando <code>wc -l</code> cuenta las líneas de texto, así que cuenta ese encabezado como si fuera un archivo real.</p>
+
+            <div class="highlight-box info">
+                <strong>La Solución:</strong> Debemos usar las operaciones matemáticas avanzadas que aprendimos en el módulo anterior (el doble paréntesis aritmético <code>$(( ))</code>) para <strong>restarle 1</strong> al resultado antes de imprimirlo.
+            </div>
+
+            <div class="code-block">
+                <span class="code-comment"># Agregamos esta línea correctora justo antes del 'echo' final</span><br>
+                <code>num_ficheros=<span style="color:var(--secondary)">$(( $num_ficheros - 1 ))</span></code>
+            </div>
+        </section>
+
+        <!-- TERMINAL SIMULADA -->
+        <section class="animate-on-scroll" id="terminal">
+            <h2>05. Terminal Simulada</h2>
+            <p>Observa cómo la variable cambia de valor estático a un valor dinámico procesado. Luego, ejecuta tu script en diferentes directorios del sistema para ver cómo se adapta.</p>
+            
+            <div class="terminal-container">
+                <div class="terminal-header">
+                    <div class="terminal-buttons">
+                        <div class="t-btn r"></div><div class="t-btn y"></div><div class="t-btn g"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="term-body">
+                    <div class="term-output-line">Laboratorio de Sustitución Iniciado.</div>
+                    <div class="term-output-line" style="color:var(--text-muted)">Tu script 'contar.sh' ya tiene permisos y está en el $PATH global.</div><br>
+                </div>
+                <div class="terminal-controls">
+                    <button class="btn-term btn-action" onclick="runSimCommand('var_static')">dir=pwd</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_static')">echo $dir</button>
+                    <button class="btn-term btn-action" onclick="runSimCommand('var_dynamic')">dir=$(pwd)</button>
+                    <button class="btn-term" onclick="runSimCommand('echo_dynamic')">echo $dir</button>
+                    <br>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="runSimCommand('run_home')">cd ~ && contar.sh</button>
+                    <button class="btn-term" style="border-color:var(--secondary); color:var(--secondary)" onclick="runSimCommand('run_var')">cd /var && contar.sh</button>
+                    <button class="btn-term" onclick="resetSim()" style="color:var(--text-muted); border-color:var(--border-color)">Reset</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EJERCICIOS -->
+        <section class="card animate-on-scroll" id="ejercicios">
+            <h2>06. Evaluación de Conceptos</h2>
+            <div id="quiz-container"></div>
+        </section>
+
+    </main>
+</div>
+
+    <script>
+        // Scroll y Sidebar
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.sidebar nav ul li a');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress-bar").style.width = scrolled + "%";
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) { current = section.getAttribute('id'); }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) { link.classList.add('active'); }
+            });
+            
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight - 50) { element.classList.add('visible'); }
+            });
+        });
+        
+        setTimeout(() => {
+            document.querySelectorAll('.animate-on-scroll').forEach(element => {
+                const rect = element.getBoundingClientRect();
+                if (rect.top <= window.innerHeight) { element.classList.add('visible'); }
+            });
+        }, 100);
+
+        function toggleMenu() { document.getElementById('sidebar').classList.toggle('active'); }
+
+        // --- LÓGICA DEL SIMULADOR BASH ---
+        const termBody = document.getElementById('term-body');
+        let currentDir = "~";
+        let dirVarValue = "";
+
+        function getPrompt() {
+            return `<span class="term-prompt">usuario@linuxdebian</span>:<span class="term-dir">${currentDir}</span>$ `;
+        }
+
+        function appendTerm(command, output, isError=false, isSuccessColor=false) {
+            const prompt = document.createElement('div');
+            prompt.innerHTML = getPrompt() + command;
+            termBody.appendChild(prompt);
+
+            if (output) {
+                const result = document.createElement('div');
+                result.className = 'term-output-line';
+                if(isError) result.style.color = "var(--accent)";
+                if(isSuccessColor) result.style.color = "var(--secondary)";
+                result.innerHTML = output;
+                termBody.appendChild(result);
+            }
+            termBody.scrollTop = termBody.scrollHeight;
+        }
+
+        function resetSim() {
+            termBody.innerHTML = '';
+            currentDir = "~";
+            dirVarValue = "";
+            let initHtml = `<div class="term-output-line">Laboratorio de Sustitución Iniciado.</div>
+                            <div class="term-output-line" style="color:var(--text-muted)">Tu script 'contar.sh' ya tiene permisos y está en el $PATH global.</div><br>`;
+            termBody.innerHTML = initHtml;
+        }
+
+        function runSimCommand(cmd) {
+            switch(cmd) {
+                case 'var_static':
+                    dirVarValue = "pwd";
+                    appendTerm("dir=pwd", "");
+                    break;
+                case 'echo_static':
+                    if (dirVarValue === "") {
+                        appendTerm("echo $dir", "");
+                    } else {
+                        appendTerm("echo $dir", dirVarValue);
+                    }
+                    break;
+                case 'var_dynamic':
+                    dirVarValue = currentDir === "~" ? "/home/usuario" : currentDir;
+                    appendTerm("dir=$(pwd)", "");
+                    break;
+                case 'echo_dynamic':
+                    if (dirVarValue === "") {
+                        appendTerm("echo $dir", "");
+                    } else {
+                        appendTerm("echo $dir", dirVarValue, false, true);
+                    }
+                    break;
+                case 'run_home':
+                    currentDir = "~";
+                    appendTerm("cd ~ && contar.sh", "Iniciando escaneo...\nEn el directorio /home/usuario existen 15 ficheros.", false, true);
+                    break;
+                case 'run_var':
+                    currentDir = "/var";
+                    appendTerm("cd /var && contar.sh", "Iniciando escaneo...\nEn el directorio /var existen 248 ficheros.", false, true);
+                    break;
+            }
+        }
+
+        // Lógica del Quiz
+        const quizData = [
+            { q: "1. Si escribes en un script 'fecha=date' y luego 'echo $fecha', ¿qué imprimirá la pantalla?", opts: ["La fecha actual del sistema.", "Imprimirá un error.", "Imprimirá literalmente la palabra 'date'.", "El comando entrará en bucle."], ans: 2, exp: "Bash por defecto asigna Cadenas de Texto (Strings). Si no usas un comando de sustitución especial, Linux asume que quieres guardar la palabra como texto." },
+            { q: "2. ¿Cuál es el propósito del mecanismo de 'Sustitución de Comandos' en Shell Scripting?", opts: ["Reemplazar un comando roto por uno nuevo.", "Forzar a que Linux EJECUTE un comando en segundo plano, atrape el resultado o salida que generó ese comando, y lo asigne como valor real de una variable.", "Sustituir el nombre del usuario.", "Cambiar la fecha del sistema."], ans: 1, exp: "Es el puente que permite que tus programas capturen dinámicamente datos del sistema operativo en tiempo real." },
+            { q: "3. Históricamente, ¿qué símbolos se utilizaban en los sistemas UNIX clásicos para lograr la sustitución de comandos en la sintaxis 'var=`comando`'?", opts: ["Las comillas simples (').", "Las comillas dobles (\").", "Los acentos graves o backticks (`).", "Los asteriscos (*)."], ans: 2, exp: "Aunque todavía funciona, el uso de acentos graves se desaconseja hoy en día porque visualmente se confunde mucho con la comilla simple en muchos editores de texto." },
+            { q: "4. ¿Cuál es la sintaxis moderna, más legible y recomendada (estándar POSIX) para realizar la sustitución de comandos en Bash?", opts: ["variable=$(comando)", "variable=${comando}", "variable=$[comando]", "variable=$<comando>"], ans: 0, exp: "El uso de dólar y paréntesis normal `$()` deja claro que es un bloque de ejecución." },
+            { q: "5. Estás escribiendo el script para contar archivos. Usas el comando 'ls -l | wc -l' para saber la cantidad. Sin embargo, notas que el resultado SIEMPRE te da 1 número más alto de lo que realmente existe en la carpeta. ¿A qué se debe esto?", opts: ["A que cuenta el archivo .sh en sí mismo.", "A que el comando 'wc -l' tiene un bug.", "A que el comando 'ls -l' siempre imprime una primera línea de encabezado de metadatos que dice 'total X', la cual es contada erróneamente como un archivo por el contador de líneas 'wc'.", "Al uso del punto (.)"], ans: 2, exp: "Este es un clásico problema de programación en Shell. Hay que limpiar la data que los comandos arrojan por defecto." },
+            { q: "6. Para solucionar el fallo de la pregunta anterior, necesitas restarle 1 al valor de tu variable 'num_ficheros'. Recordando el módulo de matemáticas, ¿cómo escribes la línea de corrección correcta?", opts: ["num_ficheros=$num_ficheros - 1", "num_ficheros=$(( $num_ficheros - 1 ))", "num_ficheros=expr $num_ficheros - 1", "num_ficheros=$(num_ficheros - 1)"], ans: 1, exp: "Usamos el doble paréntesis `$(( ))` para invocar al evaluador aritmético y obligar a Bash a hacer una resta matemática en lugar de concatenar texto." },
+            { q: "7. En tu script tienes el bloque de texto: echo \"En el directorio $directorio existen $num_ficheros ficheros\". ¿Cómo logra Linux entender qué palabras son variables y cuáles son texto normal?", opts: ["Porque adivina el contexto.", "Por el signo de Dólar ($) pegado a la palabra. Las dobles comillas (\") en Bash permiten que el sistema evalúe y expanda las variables internas en tiempo real.", "Porque todo es un comando.", "Por las comillas simples."], ans: 1, exp: "Las dobles comillas protegen la frase pero permiten la interpolación de variables. (Las comillas simples ' ' imprimirían literalmente el signo de dólar)." },
+            { q: "8. Terminaste de escribir el script 'auditoria.sh', y le diste permisos de ejecución (chmod +x). Estás ubicado en '/home/usuario/' y tu script también. Escribes 'auditoria.sh' pero arroja 'Comando no encontrado'. ¿Por qué?", opts: ["Porque olvidaste la extensión.", "Porque Linux, por razones de seguridad anti-troyanos, nunca busca ejecutables en el directorio actual. Tienes que usar explícitamente el prefijo de ubicación local './' (es decir, './auditoria.sh').", "Porque el código falló internamente.", "Porque debes reiniciar la PC."], ans: 1, exp: "La única forma de saltarse el `./` es que el directorio donde está tu script forme parte de la variable autorizada global `$PATH`." },
+            { q: "9. Si en tu script colocas la línea 'rutas=$(ls /var/log)', ¿qué se almacena exactamente dentro de la variable 'rutas'?", opts: ["Un número entero con la cantidad de archivos.", "Solo el nombre 'ls'.", "Un enorme bloque de texto crudo que contiene todo el listado de archivos dentro de esa carpeta, exactamente tal cual se imprimiría en la consola.", "Un mensaje de error."], ans: 2, exp: "Las variables en Bash pueden contener bloques masivos de información estructurada devuelta por cualquier comando de sistema." },
+            { q: "10. Te percatas de que tus scripts son herramientas maravillosas y quieres poder ejecutarlos desde cualquier rincón del sistema sin tener que viajar a la carpeta donde los guardas ni usar el prefijo './'. ¿Qué debes hacer?", opts: ["Hacerte usuario Root.", "Copiar el archivo a cada carpeta.", "Añadir la carpeta donde guardas tus scripts a la variable de sistema $PATH (por ejemplo: PATH=$PATH:~/mis_scripts) para que Linux la incluya en su mapa de comandos autorizados.", "Cambiarles la extensión a .exe"], ans: 2, exp: "Modificar el PATH convierte tu pequeño script en un programa de primera clase del sistema operativo." }
+        ];
+
+        const quizContainer = document.getElementById('quiz-container');
+        quizData.forEach((q, index) => {
+            const questionDiv = document.createElement('div');
+            questionDiv.className = 'quiz-question';
+            const title = document.createElement('h4');
+            title.innerText = q.q;
+            questionDiv.appendChild(title);
+            const optionsDiv = document.createElement('div');
+            optionsDiv.className = 'quiz-options';
+            const groupName = `q${index}`;
+
+            q.opts.forEach((optText, optIndex) => {
+                const label = document.createElement('label');
+                label.className = 'quiz-option';
+                const input = document.createElement('input');
+                input.type = 'radio'; input.name = groupName; input.value = optIndex;
+                label.appendChild(input); label.appendChild(document.createTextNode(optText));
+                optionsDiv.appendChild(label);
+            });
+            
+            questionDiv.appendChild(optionsDiv);
+            const checkBtn = document.createElement('button');
+            checkBtn.className = 'btn-check'; checkBtn.innerText = 'Evaluar Respuesta';
+            const feedbackDiv = document.createElement('div');
+            feedbackDiv.className = 'quiz-feedback';
+
+            checkBtn.onclick = () => {
+                const selected = document.querySelector(`input[name="${groupName}"]:checked`);
+                if (!selected) return;
+                const isCorrect = parseInt(selected.value) === q.ans;
+                feedbackDiv.className = 'quiz-feedback ' + (isCorrect ? 'feedback-correct' : 'feedback-error');
+                feedbackDiv.innerHTML = isCorrect ? `Correcto. ${q.exp}` : `Incorrecto. ${q.exp}`;
+            };
+            questionDiv.appendChild(checkBtn);
+            questionDiv.appendChild(feedbackDiv);
+            quizContainer.appendChild(questionDiv);
+        });
+    </script>
+</body>
+</html>
